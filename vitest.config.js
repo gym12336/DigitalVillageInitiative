@@ -7,5 +7,35 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  test: { environment: 'jsdom', globals: true },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    coverage: {
+      provider: 'v8',
+      include: [
+        'server/lib/**/*.js',
+        'server/services/**/*.js',
+        'src/lib/**/*.js',
+        'src/modules/practice/mine/**/*.js',
+        'src/modules/builder/editor/**/*.js',
+      ],
+      exclude: [
+        '**/*.vue',
+        '**/__tests__/**',
+        '**/node_modules/**',
+        '**/*.test.js',
+        'server/db/**',
+        'server/index.js',
+        'server/app.js',
+        'server/routes/**',
+        'server/services/prompts/**',
+        'scripts/**',
+      ],
+      reporter: ['text', 'text-summary', 'html', 'lcov'],
+      reportsDirectory: './coverage',
+      thresholds: {
+        statements: 85,
+      },
+    },
+  },
 })
