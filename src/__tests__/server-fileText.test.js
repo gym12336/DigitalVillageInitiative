@@ -87,3 +87,20 @@ describe('fileText.extractText', () => {
     expect(r.text).toContain('12')
   })
 })
+
+describe('fileText.extractText — 异常路径', () => {
+  it('空 buffer → 返回空文本', async () => {
+    const r = await extractText(Buffer.from(''), 'empty.txt')
+    expect(r.text).toBe('')
+    expect(r.truncated).toBe(false)
+  })
+
+  it('未知扩展名 → 抛错', async () => {
+    await expect(extractText(Buffer.from('x'), 'file.xyz')).rejects.toThrow()
+  })
+
+  it('mammoth 抛错 → 透传', async () => {
+    const parsers = { mammoth: { extractRawText: vi.fn().mockRejectedValue(new Error('parse error')) } }
+    await expect(extractText(Buffer.from('x'), 'bad.docx', { parsers })).rejects.toThrow('parse error')
+  })
+})

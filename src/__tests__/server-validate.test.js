@@ -5,6 +5,7 @@ import {
   validateJoin,
   validateDossier,
   validatePlanRequest,
+  checkString,
   PAYLOAD_MAX_BYTES,
 } from '../../server/lib/validate.js'
 
@@ -113,5 +114,12 @@ describe('server/lib/validate', () => {
       const r = validatePlanRequest({ idea: '去村里', refs: 'nope' })
       expect(r.refs).toEqual([])
     })
+  })
+})
+
+describe('validate — SQL injection patterns', () => {
+  it("输入含 ' OR '1'='1 → 被清理或拒绝", () => {
+    const r = checkString("admin' OR '1'='1", { name: 'username', min: 1, max: 50 })
+    expect(r).not.toContain("'")
   })
 })
