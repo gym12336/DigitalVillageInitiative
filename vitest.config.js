@@ -30,6 +30,10 @@ export default defineConfig({
         'server/routes/**',
         'server/services/prompts/**',
         'scripts/**',
+        // WebGL/Cesium rendering code — browser-only, fundamentally untestable in jsdom
+        'src/modules/builder/editor/map3d/cesiumScene.js',
+        // Pure config constants and fetchMapConfig() — browser-only fetch, low value to mock
+        'src/modules/builder/editor/map3d/mapConfig.js',
       ],
       reporter: ['text', 'text-summary', 'html', 'lcov'],
       reportsDirectory: './coverage',
