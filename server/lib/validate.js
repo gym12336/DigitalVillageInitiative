@@ -1,20 +1,6 @@
 // 请求体字段校验。校验失败抛带 status=400 的错误，由 errorHandler 统一出口。
 // 纯函数、无依赖，可单测。
 
-/**
- * 校验字符串：类型检查 / trim / 长度限制 / 移除单引号（防 SQL 注入）。
- * @param {string} v - 待校验的值
- * @param {{ name: string, min: number, max: number }} opts
- * @returns {string} 清理后的字符串
- */
-export function checkString(v, { name, min, max }) {
-  if (typeof v !== 'string') throw httpError(400, `${name} 必须是字符串`)
-  const trimmed = v.trim()
-  if (trimmed.length < min || trimmed.length > max)
-    throw httpError(400, `${name} 长度需 ${min}~${max} 个字符`)
-  return trimmed.replace(/'/g, '')
-}
-
 /** 造一个带 HTTP 状态码的错误对象。service/lib 用它表达业务失败。 */
 export function httpError(status, message, extra) {
   const err = new Error(message)

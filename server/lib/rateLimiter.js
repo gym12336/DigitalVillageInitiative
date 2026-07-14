@@ -106,7 +106,7 @@ export async function rateLimitedFetch(bucket, fetchFn, opts = {}) {
         await sleep(delay)
         continue
       }
-      throw new Error('rateLimitedFetch: 超过最大重试次数')
+      throw new Error('rateLimitedFetch: 超过最大重试次数', { cause: err })
     }
   }
 

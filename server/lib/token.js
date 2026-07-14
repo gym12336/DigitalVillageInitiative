@@ -12,7 +12,7 @@ export function signToken(userId, secret, expiresIn = EXPIRES_IN) {
 
 /**
  * 校验 token。成功返回 { userId }；签名错/格式错抛错，调用方捕获后转 401。
- * 过期 token 返回 null（便于测试判断）。
+ * 过期 token 返回 null 而非抛错，调用方可据此区分"已过期"与"签名/格式非法"两类失败。
  */
 export function verifyToken(token, secret) {
   if (!secret) throw new Error('verifyToken: secret 缺失')
