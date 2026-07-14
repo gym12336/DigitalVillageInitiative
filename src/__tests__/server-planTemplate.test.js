@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { generateTemplatePlan, _internals } from '../../server/lib/planTemplate.js'
+import { generateTemplatePlan } from '../../server/lib/planTemplate.js'
 
 describe('planTemplate.generateTemplatePlan', () => {
   it('空输入 → 返回默认模板', () => {

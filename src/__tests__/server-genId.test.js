@@ -21,4 +21,15 @@ describe('genId', () => {
     const id = genId(999, 0)
     expect(id).toBe('d' + (999).toString(36) + '0')
   })
+
+  it('now 为 0 + rand 为 0 → 输出稳定可预测', () => {
+    const id = genId(0, 0)
+    expect(id).toBe('d' + (0).toString(36) + '0')
+  })
+
+  it('rand 接近 1 不溢出', () => {
+    expect(() => genId(Date.now(), 0.999999)).not.toThrow()
+    const id = genId(Date.now(), 0.999999)
+    expect(id.startsWith('d')).toBe(true)
+  })
 })
