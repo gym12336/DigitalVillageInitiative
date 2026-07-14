@@ -32,6 +32,12 @@ Phase 1 目标：**用高德地图（AMap）API 完全替换 Cesium + 天地图�
 - 缩放交互新增（滚轮 / 属性面板输入 + 300ms 去抖 + 双图 `onload` 切换）
 - 缩放范围硬性限定 `[15, 18]`，默认 `17`
 
+**村庄搜索（`VillageSearchField.vue`）：**
+- 用高德「POI 搜索 API」（`https://restapi.amap.com/v3/place/text`）替换现有的天地图 v2 搜索
+- 新建 `amapPoi.js` 承载 `searchVillages / normalizeRegion / PROVINCE_MAP`
+- `searchVillages` 保持原函数签名 `{ name, provinceCode, cityKeyword }` → `[{ name, address, lng, lat }]`
+- `VillageSearchField.vue` 只改 import 来源，UI 逻辑不动
+
 **预览态（`Map3DComponent.vue` 的 `mode='preview'` 分支）：**
 - 用 高德 JS API v2.1Beta + 3D 卫星 + 地形起伏 替换 Cesium
 - 中心点村名标签 + 范围圆 + 2.5s 平滑飞入
@@ -70,13 +76,14 @@ Phase 1 目标：**用高德地图（AMap）API 完全替换 Cesium + 天地图�
 ```
 src/modules/builder/editor/map3d/
 ├─ Map3DComponent.vue      改：edit 分支 <img>；preview 分支 amapScene
+├─ VillageSearchField.vue  改：仅替换 import 来源（tianditu.js → amapPoi.js），UI 不动
 ├─ amapStatic.js           新：静态图 URL 构造 + zoom clamp + 拖动像素换算封装
 ├─ amapScene.js            新：AMap JS API 3D 场景封装（对应旧 cesiumScene.js）
+├─ amapPoi.js              新：高德 POI 搜索封装（承载 searchVillages / normalizeRegion / PROVINCE_MAP）
 ├─ mapConfig.js            改：删除 tiandituKey/ionToken；加高德三件套
 ├─ panMath.js              保留：拖动像素 → 经纬度换算（amapStatic 会用到，逻辑不变）
 ├─ tianditu.js             ⛔ 删除
-├─ cesiumScene.js          ⛔ 删除
-└─ VillageSearchField.vue  不动（属性面板搜村庄输入框，仅调 backend 检索接口）
+└─ cesiumScene.js          ⛔ 删除
 ```
 
 **测试文件（新增/替换）：**
@@ -189,7 +196,43 @@ export async function createScene(container, opts) { ... }
 - **UI 元素**：不加任何默认插件（无工具条 / 无缩放条 / 无比例尺 / 无切换控件）
 - **性能生命周期**：`ResizeObserver` 触发 `map.resize()`；`IntersectionObserver` 不必要（AMap 内部自管渲染循环）；`destroy` 时 `map.destroy()` + `container.innerHTML = ''`
 
-### 5.3 `mapConfig.js`（改）
+### 5.3 `amapPoi.js`（新）
+
+承载村庄搜索能力，替换 `tianditu.js` 的搜索部分。函数签名与原 `tianditu.js` 保持一致，让 `VillageSearchField.vue` 只需改 import 来源。
+
+```js
+export const PROVINCE_MAP = [
+  { name: '不限', adcode: '' },
+  { name: '北京市', adcode: '110000' },
+  // ... 34 省市自治区，adcode 与旧 adminCode 一致（高德也用国标 6 位 adcode）
+]
+
+/**
+ * 搜索村庄
+ * @param {Object} opts
+ * @param {string} opts.name - 村名关键字
+ * @param {string} [opts.provinceCode] - 省份 adcode，空字符串 = 全国
+ * @param {string} [opts.cityKeyword] - 市/区县二次过滤关键字（前端）
+ * @returns {Promise<Array<{ name: string, address: string, lng: number, lat: number }>>}
+ *
+ * 底层：GET https://restapi.amap.com/v3/place/text
+ * 参数：keywords=村名 & city=省adcode & citylimit=true & offset=20 & extensions=all
+ */
+export async function searchVillages({ name, provinceCode = '', cityKeyword = '' }) { ... }
+
+/**
+ * 规范化地址字符串为 "省 · 市 · 区/县 · 乡镇"
+ * 逻辑与旧 tianditu.normalizeRegion 完全一致（纯字符串处理）
+ */
+export function normalizeRegion(address) { ... }
+```
+
+**边界规则：**
+- key 未配置 → 抛错 `Error('高德密钥未配置')`（同旧 tianditu 行为）
+- 高德 API 返回 `status !== '1'` → 返回空数组
+- 5s 超时（`AbortController`），沿用旧行为
+
+### 5.4 `mapConfig.js`（改）
 
 现有 `fetchMapConfig()` 流程不变（main.js boot 时 await），仅字段替换。
 
