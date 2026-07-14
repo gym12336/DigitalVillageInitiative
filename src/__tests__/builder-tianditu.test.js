@@ -99,7 +99,7 @@ describe('tianditu', () => {
       vi.restoreAllMocks()
     })
 
-    it('构造正确的请求 URL（含 specifyAdminCode 参数）', async () => {
+    it('构造正确的请求 URL（含 specify 参数）', async () => {
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ status: '0', pois: [] }),
@@ -112,9 +112,9 @@ describe('tianditu', () => {
       expect(calledUrl).toContain('postStr=')
       expect(calledUrl).toContain('type=query')
       expect(calledUrl).toContain('tk=test-key-123')
-      // postStr JSON 中包含 keyWord 和 specifyAdminCode（9 位国标码，前补 156）
+      // postStr JSON 中包含 keyWord 和 specify（直接传省份 adminCode）
       expect(calledUrl).toContain(encodeURIComponent('"keyWord":"和平村"'))
-      expect(calledUrl).toContain(encodeURIComponent('"specifyAdminCode":"156530000"'))
+      expect(calledUrl).toContain(encodeURIComponent('"specify":"530000"'))
     })
 
     it('无 provinceCode 时不传 specify 参数', async () => {
@@ -126,7 +126,7 @@ describe('tianditu', () => {
       await searchVillages({ name: '和平村' })
 
       const calledUrl = global.fetch.mock.calls[0][0]
-      expect(calledUrl).not.toContain(encodeURIComponent('"specifyAdminCode"'))
+      expect(calledUrl).not.toContain(encodeURIComponent('"specify"'))
     })
 
     it('返回空数组当天地图返回空结果', async () => {
@@ -139,13 +139,13 @@ describe('tianditu', () => {
       expect(results).toEqual([])
     })
 
-    it('兼容天地图 v2 的 status 对象格式 (infocode: 1000)', async () => {
+    it('正确解析天地图 v2 返回的 POI 数据', async () => {
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          status: { infocode: 1000, cndesc: '服务正常' },
+          status: '0',
           pois: [
-            { name: '和平村', address: '云南省普洱市澜沧县竹塘乡', lonlat: '99.9,22.5' },
+            { name: '和平村', address: '云南省普洱市澜沧县竹塘乡', lon: '99.9', lat: '22.5' },
           ],
         }),
       })
@@ -182,8 +182,8 @@ describe('tianditu', () => {
         json: async () => ({
           status: '0',
           pois: [
-            { name: '和平村', address: '云南省普洱市澜沧县竹塘乡', lonlat: '99.9,22.5' },
-            { name: '和平村', address: '云南省昆明市宜良县狗街镇', lonlat: '103.1,24.9' },
+            { name: '和平村', address: '云南省普洱市澜沧县竹塘乡', lon: '99.9', lat: '22.5' },
+            { name: '和平村', address: '云南省昆明市宜良县狗街镇', lon: '103.1', lat: '24.9' },
           ],
         }),
       })

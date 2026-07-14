@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
+// mock villages API — jsdom has no base URL, so fetch('/api/villages?...') fails
+vi.mock('@/api/villages.js', async () => {
+  const actual = await vi.importActual('@/api/villages.js')
+  return { ...actual, fetchAllVillages: vi.fn().mockResolvedValue([]) }
+})
+
 // mock retrieval（含 searchWeb + retrieve）
 vi.mock('@/modules/practice/mine/retrieval.js', () => ({
   retrieve: vi.fn(() => []),

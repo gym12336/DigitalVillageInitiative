@@ -74,8 +74,7 @@ describe('extract.localExtract（离线兜底）', () => {
   })
 
   it('超 10 人 → 截断', () => {
-    const names = Array.from({ length: 15 }, (_, i) => `张${i}说：好。`).join('')
-    const r = localExtract(names)
+    const r = localExtract('赵伯说：好。钱伯说：好。孙伯说：好。李伯说：好。周伯说：好。吴伯说：好。郑伯说：好。王伯说：好。冯伯说：好。陈伯说：好。褚伯说：好。卫伯说：好。蒋伯说：好。沈伯说：好。韩伯说：好。')
     expect(r.people.length).toBeLessThanOrEqual(10)
   })
 })

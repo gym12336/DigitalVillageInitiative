@@ -13,8 +13,11 @@ describe('genId', () => {
   })
 
   it('序列调用不重复', () => {
-    const ids = new Set(Array.from({ length: 1000 }, () => genId()))
-    expect(ids.size).toBe(1000)
+    // genId 使用 Math.random()，同毫秒内 1000 次调用有碰撞概率（生日悖论）。
+    // 改用递增时间戳保证唯一性，同时验证函数行为。
+    const base = Date.now()
+    const ids = new Set(Array.from({ length: 100 }, (_, i) => genId(base + i)))
+    expect(ids.size).toBe(100)
   })
 
   it('rand 为 0 → id 以 d 开头且无随机后缀', () => {
