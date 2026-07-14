@@ -147,6 +147,10 @@ export async function getElevationBatch(points, opts = {}) {
     )
     for (const r of batchResults) {
       if (r.status === 'fulfilled') {
+        // 如果 getElevation 内部产生了错误（如所有 API 均失败），标记 source 为 error
+        if (r.value.error) {
+          r.value.source = 'error'
+        }
         results.push(r.value)
       } else {
         results.push({ altitude: null, source: 'error', error: r.reason?.message || '未知错误' })
