@@ -31,4 +31,51 @@ describe('extract.localExtract（离线兜底）', () => {
     const wang = r.people.filter((p) => p.name === '王姐')
     expect(wang.length).toBe(1)
   })
+
+  it('识别「李伯说：xxx」→ 提取人物+引语', () => {
+    const r = localExtract('李伯说：这门手艺不能断，得传下去。')
+    expect(r.people).toHaveLength(1)
+    expect(r.people[0].name).toBe('李伯')
+    expect(r.people[0].quote).toContain('这门手艺')
+  })
+
+  it('识别「王姐提到：xxx」→ 提取人物+引语', () => {
+    const r = localExtract('王姐提到：今年月销售额达到了5000元。')
+    expect(r.people.some(p => p.name === '王姐')).toBe(true)
+  })
+
+  it('识别指标 → 「月销售额 5000 元」', () => {
+    const r = localExtract('月销售额 5000 元，比去年翻了一番。')
+    expect(r.metrics.some(m => m.name === '月销售额')).toBe(true)
+  })
+
+  it('识别指标 → 「受益学生 30 人」', () => {
+    const r = localExtract('受益学生 30 人，开了 5 门课。')
+    expect(r.metrics.some(m => m.name === '受益学生' && m.value === '30')).toBe(true)
+  })
+
+  it('同名人物去重（多种引述动词）', () => {
+    const r = localExtract('李伯说：好。李伯表示：很好。李伯提到：非常好。')
+    expect(r.people.filter(p => p.name === '李伯')).toHaveLength(1)
+  })
+
+  it('同指标名去重', () => {
+    const r = localExtract('月销售额 5000 元，月销售额 6000 元')
+    expect(r.metrics.filter(m => m.name === '月销售额')).toHaveLength(1)
+  })
+
+  it('null → source:empty 不抛', () => {
+    expect(() => localExtract(null)).not.toThrow()
+  })
+
+  it('source 为 template（非 ai）', () => {
+    const r = localExtract('李伯说：好。月销售额 5000 元。')
+    expect(r.source).toBe('template')
+  })
+
+  it('超 10 人 → 截断', () => {
+    const names = Array.from({ length: 15 }, (_, i) => `张${i}说：好。`).join('')
+    const r = localExtract(names)
+    expect(r.people.length).toBeLessThanOrEqual(10)
+  })
 })
