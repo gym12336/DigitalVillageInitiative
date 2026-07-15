@@ -738,16 +738,6 @@
         <!-- 区块 2: 地形显示 -->
         <h4 class="pp-subtitle" style="margin-top:1rem;">⛰️ 地形显示</h4>
         <div class="pp-field">
-          <label>地形夸张：{{ comp.props.terrainExaggeration.toFixed(1) }}</label>
-          <input
-            type="range"
-            v-model.number="comp.props.terrainExaggeration"
-            min="1.0"
-            max="3.0"
-            step="0.1"
-          />
-        </div>
-        <div class="pp-field">
           <label class="pp-check">
             <input type="checkbox" v-model="comp.props.showRangeCircle" />
             显示范围圆
@@ -776,47 +766,213 @@
           </div>
         </div>
 
-        <!-- 区块 3: 相机视角 -->
-        <h4 class="pp-subtitle" style="margin-top:1rem;">📷 相机视角</h4>
+        <!-- 区块 3: 缩略图 -->
+        <h4 class="pp-subtitle" style="margin-top:1rem;">🖼️ 编辑态缩略图</h4>
         <div class="pp-field">
-          <label>默认高度（米）</label>
-          <input
-            type="number"
-            v-model.number="comp.props.defaultHeight"
-            min="500"
-            max="5000"
-          />
-        </div>
-        <div class="pp-field">
-          <label>默认倾斜角：{{ comp.props.defaultPitch }}°</label>
+          <label>缩放级别：{{ comp.props.thumbnailZoom }}</label>
           <input
             type="range"
-            v-model.number="comp.props.defaultPitch"
-            min="30"
-            max="85"
+            v-model.number="comp.props.thumbnailZoom"
+            min="15"
+            max="18"
             step="1"
           />
         </div>
-        <div class="pp-field-row">
+
+        <!-- 区块 4: 地图标记 -->
+        <h4 class="pp-subtitle" style="margin-top:1rem;">📌 地图标记</h4>
+
+        <!-- View A: 标记列表 -->
+        <template v-if="comp._selectedChildIndex == null">
           <div class="pp-field">
-            <label>最小缩放高度（米）</label>
-            <input
-              type="number"
-              v-model.number="comp.props.minZoomHeight"
-              min="100"
-              max="5000"
-            />
+            <button
+              class="pp-placement-btn"
+              :class="{ 'pp-placement-btn--active': comp._placementMode }"
+              @click="comp._placementMode = !comp._placementMode; pushHistory()"
+            >
+              {{ comp._placementMode ? '🔴 退出放置模式' : '📍 进入放置模式' }}
+            </button>
           </div>
-          <div class="pp-field">
-            <label>最大缩放高度（米）</label>
-            <input
-              type="number"
-              v-model.number="comp.props.maxZoomHeight"
-              min="100"
-              max="5000"
-            />
+          <div v-if="(comp.props.markers || []).length === 0" class="pp-hint" style="margin-bottom:0.6rem;">
+            暂无标记，开启放置模式后点击地图添加
           </div>
-        </div>
+          <div v-for="(m, i) in (comp.props.markers || [])" :key="m.id" class="pp-timeline-row">
+            <div class="pp-timeline-fields">
+              <span class="pp-marker-index">● #{{ i + 1 }}</span>
+              <span class="pp-marker-coords">{{ m.lng.toFixed(2) }}, {{ m.lat.toFixed(2) }}</span>
+            </div>
+            <div class="pp-tl-child-row">
+              <select
+                :value="m.child ? (m.child.type === 'chart' ? 'chart:' + (m.child.props.chartType || 'bar') : m.child.type) : ''"
+                class="pp-tl-child-select"
+                @change="onMarkerChildTypeChange(comp, i, $event.target.value)"
+              >
+                <option value="">空弹窗</option>
+                <option value="text">文本</option>
+                <option value="image">图片</option>
+                <option value="chart:bar">图表-柱状图</option>
+                <option value="chart:pie">图表-饼图</option>
+                <option value="chart:line">图表-折线图</option>
+                <option value="chart:dumbbell">图表-哑铃图</option>
+                <option value="chart:trend-badge">图表-涨跌徽标</option>
+                <option value="chart:radar">图表-雷达图</option>
+                <option value="chart:sankey">图表-桑基图</option>
+                <option value="agri-sensor">传感器</option>
+                <option value="timeline">时间轴</option>
+                <option value="datatable">数据表</option>
+              </select>
+              <span class="pp-tl-size">
+                <input type="number" v-model.number="m.popupWidth" min="100" max="600" class="pp-tl-size-input" title="弹窗宽度" @change="pushHistory()" />
+                ×
+                <input type="number" v-model.number="m.popupHeight" min="80" max="500" class="pp-tl-size-input" title="弹窗高度" @change="pushHistory()" />
+              </span>
+              <button
+                v-if="m.child"
+                class="pp-slot-edit-btn"
+                @click="comp._selectedChildIndex = i"
+              >编辑</button>
+            </div>
+            <button class="pp-sr-del" @click="removeMarker(comp, i)">×</button>
+          </div>
+        </template>
+
+        <!-- View B: 子组件编辑 -->
+        <template v-else>
+          <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回标记列表</button>
+
+          <div v-if="editingChild" class="pp-child-editor">
+            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }} - 标记 {{ comp._selectedChildIndex + 1 }}</h4>
+
+            <!-- Child chart props -->
+            <div v-if="editingChild.type === 'chart'">
+              <div class="pp-field">
+                <label>标题</label>
+                <input type="text" v-model="editingChild.props.title" @change="pushHistory()" />
+              </div>
+              <div class="pp-field">
+                <label>图表类型</label>
+                <select v-model="editingChild.props.chartType" @change="pushHistory()">
+                  <option value="bar">柱状图</option>
+                  <option value="pie">饼图</option>
+                  <option value="line">折线图</option>
+                  <option value="stacked-bar">堆叠柱状图</option>
+                  <option value="dumbbell">哑铃图</option>
+                  <option value="trend-badge">涨跌徽标</option>
+                  <option value="radar">雷达图</option>
+                  <option value="sankey">桑基图</option>
+                </select>
+              </div>
+              <div class="pp-field">
+                <label>CSV 数据</label>
+                <textarea v-model="editingChild.props.csvText" rows="6" style="font-family:monospace;font-size:12px;" @change="pushHistory()"></textarea>
+              </div>
+            </div>
+
+            <!-- Child text props -->
+            <div v-if="editingChild.type === 'text'">
+              <div class="pp-field">
+                <label>文本内容</label>
+                <textarea v-model="editingChild.props.text" rows="3" @change="pushHistory()"></textarea>
+              </div>
+              <div class="pp-field">
+                <label>字号</label>
+                <input type="number" v-model.number="editingChild.props.fontSize" min="8" max="200" @change="pushHistory()" />
+              </div>
+              <div class="pp-field">
+                <label>颜色</label>
+                <input type="color" v-model="editingChild.props.color" @change="pushHistory()" />
+              </div>
+            </div>
+
+            <!-- Child image props -->
+            <div v-if="editingChild.type === 'image'">
+              <div class="pp-field">
+                <label>图片 URL</label>
+                <input type="text" v-model="editingChild.props.src" placeholder="https://..." @change="pushHistory()" />
+              </div>
+              <div class="pp-field">
+                <label>填充模式</label>
+                <select v-model="editingChild.props.objectFit" @change="pushHistory()">
+                  <option value="cover">Cover 裁剪</option>
+                  <option value="contain">Contain 完整</option>
+                  <option value="fill">Fill 拉伸</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Child sensor props -->
+            <div v-if="editingChild.type === 'agri-sensor'">
+              <div class="pp-field">
+                <label>标题</label>
+                <input type="text" v-model="editingChild.props.title" @change="pushHistory()" />
+              </div>
+              <h4 class="pp-subtitle">
+                传感器
+                <button class="pp-add" @click="addSensor(editingChild); pushHistory()">+ 添加</button>
+              </h4>
+              <div v-for="(s, si) in editingChild.props.sensors" :key="si" class="pp-timeline-row">
+                <div class="pp-timeline-fields">
+                  <input type="text" v-model="s.name" placeholder="名称" class="pp-tl-date" @change="pushHistory()" />
+                  <input type="number" v-model.number="s.value" placeholder="值" class="pp-tl-title" @change="pushHistory()" />
+                  <input type="text" v-model="s.unit" placeholder="单位" style="width:50px;" @change="pushHistory()" />
+                </div>
+                <select v-model="s.status" style="width:100%;margin-top:4px;" @change="pushHistory()">
+                  <option value="normal">正常</option>
+                  <option value="warning">警告</option>
+                  <option value="error">危险</option>
+                </select>
+                <button v-if="editingChild.props.sensors.length > 1" class="pp-sr-del" @click="removeSensor(editingChild, si); pushHistory()">×</button>
+              </div>
+            </div>
+
+            <!-- Child timeline props -->
+            <div v-if="editingChild.type === 'timeline'">
+              <div class="pp-field">
+                <label>标题</label>
+                <input type="text" v-model="editingChild.props.title" @change="pushHistory()" />
+              </div>
+              <h4 class="pp-subtitle">
+                事件列表
+                <button class="pp-add" @click="addTimelineEvent(editingChild); pushHistory()">+ 添加事件</button>
+              </h4>
+              <div v-for="(ev, i) in editingChild.props.events" :key="i" class="pp-timeline-row">
+                <div class="pp-timeline-fields">
+                  <input type="text" v-model="ev.date" placeholder="日期" class="pp-tl-date" @change="pushHistory()" />
+                  <input type="text" v-model="ev.title" placeholder="标题" class="pp-tl-title" @change="pushHistory()" />
+                </div>
+                <textarea v-model="ev.description" placeholder="描述" rows="2" class="pp-tl-desc" @change="pushHistory()"></textarea>
+                <button v-if="editingChild.props.events.length > 1" class="pp-sr-del" @click="removeTimelineEvent(editingChild, i); pushHistory()">×</button>
+              </div>
+            </div>
+
+            <!-- Child datatable props -->
+            <div v-if="editingChild.type === 'datatable'">
+              <div class="pp-field">
+                <label>标题</label>
+                <input type="text" v-model="editingChild.props.title" @change="pushHistory()" />
+              </div>
+              <div class="pp-field">
+                <label>列数：{{ editingChild.props.columns.length }}</label>
+                <input type="range" v-model.number="colCount" min="1" max="6" step="1" @change="setColumns(editingChild, colCount); pushHistory()" />
+              </div>
+              <div v-for="(row, ri) in editingChild.props.rows" :key="'row'+ri" class="pp-timeline-row">
+                <div class="pp-timeline-fields">
+                  <input
+                    v-for="(cell, ci) in editingChild.props.columns"
+                    :key="ci"
+                    type="text"
+                    v-model="editingChild.props.rows[ri][ci]"
+                    :placeholder="editingChild.props.columns[ci]"
+                    class="pp-tl-date"
+                    @change="pushHistory()"
+                  />
+                </div>
+                <button v-if="editingChild.props.rows.length > 1" class="pp-sr-del" @click="removeRow(editingChild, ri); pushHistory()">×</button>
+              </div>
+              <button class="pp-add-row-btn" @click="addRow(editingChild); pushHistory()">+ 添加行</button>
+            </div>
+          </div>
+        </template>
       </div>
 
       <!-- Document props -->
@@ -1011,7 +1167,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { state, getSelected, deleteComponent } from './stageEditor.js'
+import { state, getSelected, deleteComponent, pushHistory } from './stageEditor.js'
 import { createComponent, createEmptyChildComponent, defaultCsvFor, MATERIAL_KIND_ICONS } from './componentFactory.js'
 import PracticeImagePicker from './PracticeImagePicker.vue'
 import DocumentFilePicker from './DocumentFilePicker.vue'
@@ -1095,6 +1251,11 @@ const editingChild = computed(() => {
   // document: single child in props.child
   if (comp.value.type === 'document') {
     return comp.value.props.child
+  }
+  // map-3d: marker child
+  if (comp.value.type === 'map-3d') {
+    const markers = comp.value.props.markers || []
+    return markers[comp.value._selectedChildIndex]?.child || null
   }
   // layout-box and flow-box: child is in props.children array
   if (comp.value.props.children) {
@@ -1251,6 +1412,27 @@ function addSensor(comp) {
 
 function removeSensor(comp, index) {
   comp.props.sensors.splice(index, 1)
+}
+
+// Map3D marker helpers
+function removeMarker(comp, index) {
+  comp.props.markers.splice(index, 1)
+  pushHistory()
+}
+
+function onMarkerChildTypeChange(comp, markerIndex, typeVal) {
+  if (!typeVal) {
+    comp.props.markers[markerIndex].child = null
+    return
+  }
+  const [type, chartType] = typeVal.split(':')
+  const child = createEmptyChildComponent(type)
+  if (chartType) {
+    child.props.chartType = chartType
+    child.props.csvText = defaultCsvFor(chartType)
+  }
+  comp.props.markers[markerIndex].child = child
+  pushHistory()
 }
 
 // Timeline helpers
@@ -1563,5 +1745,43 @@ function removeDatatableRow(comp, ri) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Marker placement button */
+.pp-placement-btn {
+  width: 100%;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #2c7da0;
+  border-radius: 8px;
+  background: transparent;
+  color: #2c7da0;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+.pp-placement-btn:hover {
+  background: rgba(44, 125, 160, 0.06);
+}
+.pp-placement-btn--active {
+  background: #e74c3c;
+  color: #fff;
+  border-color: #e74c3c;
+}
+.pp-placement-btn--active:hover {
+  background: #c0392b;
+  border-color: #c0392b;
+}
+
+/* Marker index in list */
+.pp-marker-index {
+  font-size: 0.8rem;
+  color: #2c7da0;
+  font-weight: 600;
+}
+.pp-marker-coords {
+  font-size: 0.72rem;
+  color: #8ea3b2;
+  font-family: monospace;
 }
 </style>
