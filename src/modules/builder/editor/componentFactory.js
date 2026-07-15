@@ -11,6 +11,7 @@ export function createComponent(type, x, y, chartType) {
     case 'layout-box': return createLayoutBoxComponent(x, y)
     case 'flow-box':   return createFlowBoxComponent(x, y)
     case 'map-3d':    return createMap3DComponent(x, y)
+    case 'document':  return createDocumentComponent(x, y)
     default:            throw new Error(`Unknown component type: ${type}`)
   }
 }
@@ -192,6 +193,22 @@ export function createMap3DComponent(x, y) {
       defaultPitch: 60,
       minZoomHeight: 500,
       maxZoomHeight: 5000,
+    },
+  }
+}
+
+export function createDocumentComponent(x, y) {
+  return {
+    type: 'document',
+    x, y,
+    width: 800,
+    height: 500,
+    props: {
+      title: '',
+      fileUrl: '',
+      fileName: '',
+      fileKind: '',
+      child: null,
     },
   }
 }

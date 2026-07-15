@@ -10,6 +10,7 @@ import {
   createLayoutBoxComponent,
   createFlowBoxComponent,
   createMap3DComponent,
+  createDocumentComponent,
   defaultCsvFor,
   createEmptyChildComponent,
 } from '../modules/builder/editor/componentFactory.js'
@@ -111,6 +112,7 @@ describe('componentFactory', () => {
       expect(createComponent('chart', 10, 20).type).toBe('chart')
       expect(createComponent('agri-sensor', 10, 20).type).toBe('agri-sensor')
       expect(createComponent('map-3d', 10, 20).type).toBe('map-3d')
+      expect(createComponent('document', 10, 20).type).toBe('document')
     })
 
     it('throws on unknown component type', () => {
@@ -209,6 +211,22 @@ describe('componentFactory', () => {
       const csv = defaultCsvFor('unknown')
       expect(csv).toContain('label,value')
       expect(csv).toContain('类别A,35')
+    })
+  })
+
+  describe('createDocumentComponent', () => {
+    it('returns a document component with defaults', () => {
+      const c = createDocumentComponent(100, 200)
+      expect(c.type).toBe('document')
+      expect(c.x).toBe(100)
+      expect(c.y).toBe(200)
+      expect(c.width).toBe(800)
+      expect(c.height).toBe(500)
+      expect(c.props.title).toBe('')
+      expect(c.props.fileUrl).toBe('')
+      expect(c.props.fileName).toBe('')
+      expect(c.props.fileKind).toBe('')
+      expect(c.props.child).toBeNull()
     })
   })
 
