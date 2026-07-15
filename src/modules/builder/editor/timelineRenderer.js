@@ -14,7 +14,7 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-function renderChildHtml(child, w, h) {
+export function renderChildHtml(child, w, h) {
   if (!child) return ''
   const p = child.props || {}
   let inner = ''
