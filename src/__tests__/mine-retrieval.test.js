@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { retrieve, extractKeywords } from '@/modules/practice/mine/retrieval'
+import { retrieve, extractKeywords, extractKeywordsAI } from '@/modules/practice/mine/retrieval'
 
 const sources = {
   villages: [
@@ -41,29 +41,29 @@ describe('extractKeywords', () => {
 })
 
 describe('retrieve', () => {
-  it('竹编/文化 idea 命中 village/result/demand 三来源', () => {
-    const cards = retrieve('去陈家铺村帮村民把竹编卖出去', sources)
+  it('竹编/文化 idea 命中 village/result/demand 三来源', async () => {
+    const cards = await retrieve('去陈家铺村帮村民把竹编卖出去', sources)
     const bySource = new Set(cards.map((c) => c.source))
     expect(bySource.has('village')).toBe(true)
     expect(bySource.has('result')).toBe(true)
     expect(bySource.has('demand')).toBe(true)
   })
 
-  it('村庄名精确命中排序靠前（陈家铺村档案居首）', () => {
-    const cards = retrieve('去陈家铺村帮村民把竹编卖出去', sources)
+  it('村庄名精确命中排序靠前（陈家铺村档案居首）', async () => {
+    const cards = await retrieve('去陈家铺村帮村民把竹编卖出去', sources)
     expect(cards[0].source).toBe('village')
     expect(cards[0].title).toBe('陈家铺村')
     // 不应命中不相关的扎尕那村
     expect(cards.find((c) => c.title === '扎尕那村')).toBeUndefined()
   })
 
-  it('无关 idea 返回空或低命中', () => {
-    const cards = retrieve('今天天气不错适合散步', sources)
+  it('无关 idea 返回空或低命中', async () => {
+    const cards = await retrieve('今天天气不错适合散步', sources)
     expect(cards.length).toBe(0)
   })
 
-  it('每张卡片含统一契约字段与可跳转 path', () => {
-    const cards = retrieve('陈家铺村竹编', sources)
+  it('每张卡片含统一契约字段与可跳转 path', async () => {
+    const cards = await retrieve('陈家铺村竹编', sources)
     const v = cards.find((c) => c.source === 'village')
     expect(v.path).toBe('/villages/chenjiapu')
     const r = cards.find((c) => c.source === 'result')
@@ -79,31 +79,31 @@ describe('retrieve', () => {
     }
   })
 
-  it('空数据源不报错', () => {
-    expect(retrieve('竹编', {})).toEqual([])
+  it('空数据源不报错', async () => {
+    expect(await retrieve('竹编', {})).toEqual([])
   })
 
-  it('topic 参与打分：无关 idea + 文化主题命中文化类来源', () => {
-    const cards = retrieve('今天天气不错', sources, { topic: '文化挖掘' })
+  it('topic 参与打分：无关 idea + 文化主题命中文化类来源', async () => {
+    const cards = await retrieve('今天天气不错', sources, { topic: '文化挖掘' })
     const bySource = new Set(cards.map((c) => c.source))
     expect(cards.length).toBeGreaterThan(0)
     expect(bySource.has('result') || bySource.has('demand') || bySource.has('village')).toBe(true)
   })
 
-  it('village 显式精确加权：目标村置顶其来源', () => {
-    const cards = retrieve('生态旅游', sources, { village: '扎尕那村' })
+  it('village 显式精确加权：目标村置顶其来源', async () => {
+    const cards = await retrieve('生态旅游', sources, { village: '扎尕那村' })
     const firstVillage = cards.find((c) => c.source === 'village')
     expect(firstVillage.title).toBe('扎尕那村')
   })
 
-  it('不传 topic/village 时与旧签名结果一致（向后兼容）', () => {
-    const a = retrieve('陈家铺村竹编', sources)
-    const b = retrieve('陈家铺村竹编', sources, {})
+  it('不传 topic/village 时与旧签名结果一致（向后兼容）', async () => {
+    const a = await retrieve('陈家铺村竹编', sources)
+    const b = await retrieve('陈家铺村竹编', sources, {})
     expect(b).toEqual(a)
   })
 
-  it('idea 空但 topic 非空也能出结果', () => {
-    const cards = retrieve('', sources, { topic: '竹编' })
+  it('idea 空但 topic 非空也能出结果', async () => {
+    const cards = await retrieve('', sources, { topic: '竹编' })
     expect(cards.length).toBeGreaterThan(0)
   })
 })
