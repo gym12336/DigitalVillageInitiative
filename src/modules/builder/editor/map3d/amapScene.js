@@ -260,7 +260,7 @@ export async function createScene(container, opts) {
       },
 
       clearMarkers() {
-        for (const [id] of _markers) {
+        for (const id of [..._markers.keys()]) {
           this.removeMarker(id)
         }
       },
