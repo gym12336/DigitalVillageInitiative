@@ -362,6 +362,11 @@ async function initAmapScene() {
       }
     })
 
+    // -- 同步初始放置模式状态 --
+    if (comp.value._placementMode) {
+      sceneController.setPlacementMode(true)
+    }
+
     // -- 渲染已有标记 --
     const existingMarkers = comp.value.props.markers || []
     existingMarkers.forEach(m => sceneController.addMarker(m))
@@ -424,7 +429,8 @@ watch(
   (enabled) => {
     if (props.mode !== 'preview' || !sceneController) return
     sceneController.setPlacementMode(!!enabled)
-  }
+  },
+  { immediate: true }
 )
 
 const rootStyle = computed(() => ({
