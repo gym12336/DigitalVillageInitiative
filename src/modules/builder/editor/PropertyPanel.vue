@@ -1417,12 +1417,18 @@ function removeSensor(comp, index) {
 // Map3D marker helpers
 function removeMarker(comp, index) {
   comp.props.markers.splice(index, 1)
+  if (comp._selectedChildIndex === index) {
+    comp._selectedChildIndex = null
+  } else if (comp._selectedChildIndex > index) {
+    comp._selectedChildIndex--
+  }
   pushHistory()
 }
 
 function onMarkerChildTypeChange(comp, markerIndex, typeVal) {
   if (!typeVal) {
     comp.props.markers[markerIndex].child = null
+    pushHistory()
     return
   }
   const [type, chartType] = typeVal.split(':')
