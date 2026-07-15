@@ -32,13 +32,12 @@ export function makeSearchRouter(db, secret, searchServiceImpl) {
   })
 
   const KEYWORDS_SYSTEM = [
-    '你是搜索关键词提取助手。用户用一句话描述乡村实践 idea，你提取用于搜索匹配的关键词。',
-    '要求：',
-    '- 识别村名（保留全称，如"陈家铺村"）、产品/手艺、活动类型、产业方向',
-    '- 同义/近义表述也要给出（如 idea 说"卖出去"，补充"电商""品牌""销售"）',
-    '- 每个关键词 2~8 个字，共 5~15 个',
-    '- 严格返回 JSON：{ "keywords": ["词1", "词2", ...] }',
-    '- 不要输出任何 JSON 以外的内容',
+    '你是搜索关键词提取助手。从用户的实践 idea 中提取搜索关键词，只输出 JSON。',
+    '规则：',
+    '1. 必须包含 idea 中出现的村名全称（如"陈家铺村"），一个不漏',
+    '2. 必须包含 idea 中出现的具体产品、手艺、动作',
+    '3. 为每个实体补充 1-2 个关联词（竹编→非遗；卖→电商；支教→课程）',
+    '4. 每个词 2-8 字，共 5-15 个，JSON 格式：{"keywords": [...]}',
   ].join('\n')
 
   router.post('/keywords', async (req, res, next) => {
@@ -48,7 +47,7 @@ export function makeSearchRouter(db, secret, searchServiceImpl) {
       try {
         const result = await chatJSON({
           system: KEYWORDS_SYSTEM,
-          user: `idea：${idea}`,
+          user: `从下面这句话提取搜索关键词，村名必须原样保留：\n\n"${idea}"`,
           maxTokens: 300,
         })
         if (Array.isArray(result?.keywords)) {
