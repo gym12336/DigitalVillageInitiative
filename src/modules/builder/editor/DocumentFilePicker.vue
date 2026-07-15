@@ -44,6 +44,7 @@
 <script setup>
 import { ref, watch, onBeforeUnmount } from 'vue'
 import { apiGetDossier } from '../../practice/mine/api.js'
+import { MATERIAL_KIND_ICONS } from './componentFactory.js'
 
 const props = defineProps({
   dossierId: { type: String, required: true },
@@ -52,16 +53,8 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'select'])
 
-const KIND_ICON = {
-  image: '🖼',
-  av: '🎬',
-  doc: '📄',
-  table: '📊',
-  other: '📎',
-}
-
 function kindIcon(kind) {
-  return KIND_ICON[kind] || '📎'
+  return MATERIAL_KIND_ICONS[kind] || '📎'
 }
 
 const rootRef = ref(null)

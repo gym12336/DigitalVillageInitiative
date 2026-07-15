@@ -1012,7 +1012,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { state, getSelected, deleteComponent } from './stageEditor.js'
-import { createComponent, createEmptyChildComponent, defaultCsvFor } from './componentFactory.js'
+import { createComponent, createEmptyChildComponent, defaultCsvFor, MATERIAL_KIND_ICONS } from './componentFactory.js'
 import PracticeImagePicker from './PracticeImagePicker.vue'
 import DocumentFilePicker from './DocumentFilePicker.vue'
 import VillageSearchField from './map3d/VillageSearchField.vue'
@@ -1120,16 +1120,8 @@ function childTypeLabel(child) {
   return labels[child.type] || child.type
 }
 
-const FILE_KIND_ICONS = {
-  image: '🖼',
-  av: '🎬',
-  doc: '📄',
-  table: '📊',
-  other: '📎',
-}
-
 function fileKindIcon(kind) {
-  return FILE_KIND_ICONS[kind] || '📎'
+  return MATERIAL_KIND_ICONS[kind] || '📎'
 }
 
 let _nextDocumentChildId = Date.now() + 200000
@@ -1146,6 +1138,10 @@ function onDocumentChildTypeChange(comp, typeVal) {
   }
   const child = createComponent(type, 0, 0, chartType)
   child.id = _nextDocumentChildId++
+  child.x = 0
+  child.y = 0
+  child.width = 0
+  child.height = 0
   comp.props.child = child
 }
 

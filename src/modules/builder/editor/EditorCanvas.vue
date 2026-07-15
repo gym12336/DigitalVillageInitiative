@@ -104,7 +104,7 @@ import { renderSensorMarkup } from './sensorRenderer.js'
 import { renderTimelineMarkup } from './timelineRenderer.js'
 import { renderDatatableMarkup } from './datatableRenderer.js'
 import { calcLayoutSlots } from './layoutBoxEngine.js'
-import { createComponent } from './componentFactory.js'
+import { createComponent, MATERIAL_KIND_ICONS } from './componentFactory.js'
 import Map3DComponent from './map3d/Map3DComponent.vue'
 
 const router = useRouter()
@@ -250,7 +250,7 @@ function renderDocumentMarkup(comp) {
     : ''
 
   const fileIcon = p.fileKind
-    ? ({ image: '🖼', av: '🎬', doc: '📄', table: '📊' }[p.fileKind] || '📎')
+    ? (MATERIAL_KIND_ICONS[p.fileKind] || '📎')
     : ''
 
   const headerHtml = `<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:rgba(44,125,160,0.05);border-bottom:1px solid #e8edf2;min-height:32px;">

@@ -1,5 +1,7 @@
 // src/modules/builder/editor/componentFactory.js
 
+export const MATERIAL_KIND_ICONS = { image: '🖼', av: '🎬', doc: '📄', table: '📊', other: '📎' }
+
 export function createComponent(type, x, y, chartType) {
   switch (type) {
     case 'text':        return createTextComponent(x, y)
