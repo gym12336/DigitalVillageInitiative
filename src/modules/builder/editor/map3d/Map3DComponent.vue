@@ -45,7 +45,7 @@
     <!-- 错误状态 -->
     <div v-if="errorState" class="m3d-error-overlay">
       <span>{{ errorMessage }}</span>
-      <button v-if="errorState === 'no-amap-key' || errorState === 'bad-amap-key' || errorState === 'sdk-load-failed'" @click="retry">重试</button>
+      <button v-if="errorState === 'no-amap-key' || errorState === 'bad-amap-key' || errorState === 'sdk-load-failed' || errorState === 'no-amap-security-code' || errorState === 'init-failed'" @click="retry">重试</button>
     </div>
   </div>
 </template>
@@ -326,6 +326,12 @@ async function initAmapScene() {
         } else if (err.type === 'sdk-load-failed') {
           errorState.value = 'sdk-load-failed'
           errorMessage.value = '地图 SDK 加载失败'
+        } else if (err.type === 'no-amap-security-code') {
+          errorState.value = 'no-amap-security-code'
+          errorMessage.value = '高德安全密钥未配置，请联系管理员'
+        } else if (err.type === 'init-failed') {
+          errorState.value = 'init-failed'
+          errorMessage.value = '3D 渲染初始化失败'
         }
       },
     })

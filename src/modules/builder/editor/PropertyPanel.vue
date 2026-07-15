@@ -1416,6 +1416,7 @@ function removeSensor(comp, index) {
 
 // Map3D marker helpers
 function removeMarker(comp, index) {
+  if (!comp.props.markers || !comp.props.markers.length) return
   comp.props.markers.splice(index, 1)
   if (comp._selectedChildIndex === index) {
     comp._selectedChildIndex = null
