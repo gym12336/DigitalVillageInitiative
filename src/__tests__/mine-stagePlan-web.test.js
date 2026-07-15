@@ -12,6 +12,7 @@ vi.mock('@/modules/practice/mine/retrieval.js', () => ({
   retrieve: vi.fn(() => []),
   searchWeb: vi.fn(),
   extractKeywords: vi.fn(() => []),
+  extractKeywordsAI: vi.fn(() => Promise.resolve(['陈家铺村', '竹编', '非遗'])),
 }))
 
 import StagePlan from '@/modules/practice/mine/StagePlan.vue'
