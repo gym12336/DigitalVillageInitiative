@@ -108,6 +108,12 @@ const COMPONENT_CATEGORIES = [
     ],
   },
   {
+    id: 'document', icon: '📄', name: '资料',
+    items: [
+      { label: '资料卡', icon: '📄', type: 'document' },
+    ],
+  },
+  {
     id: 'group', icon: '📦', name: '组合',
     items: [
       { label: '多组件框', icon: '📦', type: 'layout-box' },
