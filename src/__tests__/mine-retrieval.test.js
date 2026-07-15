@@ -1,5 +1,16 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+vi.mock('@/modules/practice/mine/api.js', () => ({
+  apiExtractKeywords: vi.fn(),
+  apiSearchWeb: vi.fn(),
+}))
+
+import { apiExtractKeywords } from '@/modules/practice/mine/api.js'
 import { retrieve, extractKeywords, extractKeywordsAI } from '@/modules/practice/mine/retrieval'
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
 
 const sources = {
   villages: [
@@ -37,6 +48,30 @@ describe('extractKeywords', () => {
   it('空 idea 返回空数组', () => {
     expect(extractKeywords('')).toEqual([])
     expect(extractKeywords('   ')).toEqual([])
+  })
+})
+
+describe('extractKeywordsAI', () => {
+  it('API 成功时返回 AI 关键词', async () => {
+    apiExtractKeywords.mockResolvedValue({ keywords: ['竹编', '电商', '品牌', '销售'] })
+    const kw = await extractKeywordsAI('帮陈家铺村把竹编卖出去')
+    expect(kw).toEqual(['竹编', '电商', '品牌', '销售'])
+  })
+
+  it('API 失败时静默回落 n-gram 返回非空关键词', async () => {
+    apiExtractKeywords.mockRejectedValue(new Error('网络错误'))
+    const kw = await extractKeywordsAI('去陈家铺村帮村民把竹编卖出去')
+    expect(Array.isArray(kw)).toBe(true)
+    expect(kw.length).toBeGreaterThan(0)
+    expect(kw).toContain('竹编')
+    expect(kw).toContain('陈家')
+  })
+
+  it('空 idea 返回空数组', async () => {
+    const kw = await extractKeywordsAI('')
+    expect(kw).toEqual([])
+    const kw2 = await extractKeywordsAI('   ')
+    expect(kw2).toEqual([])
   })
 })
 

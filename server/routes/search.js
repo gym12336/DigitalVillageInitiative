@@ -50,12 +50,11 @@ export function makeSearchRouter(db, secret, searchServiceImpl) {
           system: KEYWORDS_SYSTEM,
           user: `idea：${idea}`,
           maxTokens: 300,
-          temperature: 0.2,
         })
         if (Array.isArray(result?.keywords)) {
           keywords = result.keywords
-            .filter((w) => typeof w === 'string' && w.trim().length >= 2)
-            .map((w) => w.trim())
+            .map((w) => (typeof w === 'string' ? w.trim() : ''))
+            .filter((w) => w.length >= 2)
             .slice(0, 15)
         }
       } catch {
