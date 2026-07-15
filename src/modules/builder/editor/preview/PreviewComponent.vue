@@ -67,6 +67,31 @@
       </template>
     </div>
 
+    <!-- document -->
+    <div v-else-if="component.type === 'document'" class="preview-document">
+      <div class="preview-doc-header">
+        <span class="preview-doc-icon">📄</span>
+        <span class="preview-doc-title">{{ component.props.title || component.props.fileName || '资料' }}</span>
+        <div class="preview-doc-spacer"></div>
+        <button
+          v-if="component.props.fileUrl"
+          class="preview-doc-open-btn"
+          @click="openDocumentFile(component.props.fileUrl)"
+          title="打开文件"
+        >
+          📂 打开
+        </button>
+      </div>
+      <div class="preview-doc-slot">
+        <PreviewComponent
+          v-if="documentChild"
+          :component="documentChild"
+          :allowMap3d="allowMap3d"
+        />
+        <div v-else class="preview-doc-empty-slot">无子组件</div>
+      </div>
+    </div>
+
     <!-- map-3d -->
     <Map3DComponent
       v-else-if="component.type === 'map-3d' && allowMap3d"
@@ -168,6 +193,25 @@ const {
   goToSlide,
   onFlowWheel,
 } = useFlowBox(comp, p)
+
+// ---- document ----
+const documentChild = computed(() => {
+  if (comp.value.type !== 'document') return null
+  const child = p.value.child
+  if (!child) return null
+  return {
+    type: child.type,
+    x: 8,
+    y: 8,
+    width: comp.value.width - 32,
+    height: comp.value.height - 48, // minus header height
+    props: child.props,
+  }
+})
+
+function openDocumentFile(url) {
+  if (url) window.open(url, '_blank')
+}
 
 // ---- outer positioning ----
 const compStyle = computed(() => {
@@ -301,5 +345,69 @@ const compStyle = computed(() => {
   font-size: 13px;
   background: #f2f6f8;
   border-radius: 12px;
+}
+.preview-document {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #e8edf2;
+  border-radius: 16px;
+  background: #fafdfe;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.preview-doc-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: rgba(44,125,160,0.05);
+  border-bottom: 1px solid #e8edf2;
+  flex-shrink: 0;
+}
+.preview-doc-icon {
+  font-size: 18px;
+}
+.preview-doc-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1c2834;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview-doc-spacer {
+  flex: 1;
+}
+.preview-doc-open-btn {
+  border: 1px solid #2c7da0;
+  border-radius: 8px;
+  padding: 4px 12px;
+  background: #2c7da0;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.preview-doc-open-btn:hover {
+  background: #245a73;
+  border-color: #245a73;
+}
+.preview-doc-slot {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+.preview-doc-empty-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #8ea3b2;
+  font-size: 14px;
 }
 </style>
