@@ -186,15 +186,14 @@ export function createMap3DComponent(x, y) {
       filterCity: '',
 
       // 视觉
-      terrainExaggeration: 1.5,
       showRangeCircle: true,
       rangeRadius: 500,
 
-      // 相机
-      defaultHeight: 1200,
-      defaultPitch: 60,
-      minZoomHeight: 500,
-      maxZoomHeight: 5000,
+      // 编辑态缩略图
+      thumbnailZoom: 17,
+
+      // 标记
+      markers: [],
     },
   }
 }

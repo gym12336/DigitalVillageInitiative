@@ -93,15 +93,21 @@ describe('componentFactory', () => {
       expect(c.props.filterCity).toBe('')
 
       // 视觉默认值
-      expect(c.props.terrainExaggeration).toBe(1.5)
       expect(c.props.showRangeCircle).toBe(true)
       expect(c.props.rangeRadius).toBe(500)
 
-      // 相机默认值
-      expect(c.props.defaultHeight).toBe(1200)
-      expect(c.props.defaultPitch).toBe(60)
-      expect(c.props.minZoomHeight).toBe(500)
-      expect(c.props.maxZoomHeight).toBe(5000)
+      // 编辑态缩略图默认值
+      expect(c.props.thumbnailZoom).toBe(17)
+
+      // markers
+      expect(c.props.markers).toEqual([])
+
+      // 确认废弃字段已删除
+      expect(c.props.terrainExaggeration).toBeUndefined()
+      expect(c.props.defaultHeight).toBeUndefined()
+      expect(c.props.defaultPitch).toBeUndefined()
+      expect(c.props.minZoomHeight).toBeUndefined()
+      expect(c.props.maxZoomHeight).toBeUndefined()
     })
   })
 
