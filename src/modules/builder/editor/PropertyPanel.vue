@@ -818,6 +818,192 @@
           </div>
         </div>
       </div>
+
+      <!-- Document props -->
+      <div v-if="comp.type === 'document'" class="pp-section">
+
+        <!-- View A: Container-level settings -->
+        <template v-if="comp._selectedChildIndex == null">
+          <div class="pp-field">
+            <label>标题</label>
+            <input type="text" v-model="comp.props.title" placeholder="资料标题（可选）" />
+          </div>
+
+          <div class="pp-field">
+            <label>关联文件</label>
+            <DocumentFilePicker
+              v-if="dossierId"
+              :dossier-id="dossierId"
+              :model-value="comp.props.fileUrl"
+              @select="onDocumentFilePicked(comp, $event)"
+            />
+            <span v-else class="pp-hint">请先选择实践档案</span>
+          </div>
+          <div v-if="comp.props.fileUrl" class="pp-field">
+            <div class="pp-file-info">
+              <span>{{ fileKindIcon(comp.props.fileKind) }}</span>
+              <span class="pp-file-name">{{ comp.props.fileName || '已选文件' }}</span>
+            </div>
+          </div>
+
+          <div class="pp-field">
+            <label>子组件</label>
+            <div class="pp-slot-item">
+              <select
+                :value="comp.props.child ? (comp.props.child.type === 'chart' ? 'chart:' + (comp.props.child.props.chartType || 'bar') : comp.props.child.type) : ''"
+                @change="onDocumentChildTypeChange(comp, $event.target.value)"
+              >
+                <option value="">空（占位）</option>
+                <option value="text">文本</option>
+                <option value="image">图片</option>
+                <option value="chart:bar">图表-柱状图</option>
+                <option value="chart:pie">图表-饼图</option>
+                <option value="chart:line">图表-折线图</option>
+                <option value="chart:dumbbell">图表-哑铃图</option>
+                <option value="chart:trend-badge">图表-涨跌徽标</option>
+                <option value="chart:radar">图表-雷达图</option>
+                <option value="chart:sankey">图表-桑基图</option>
+                <option value="agri-sensor">传感器</option>
+                <option value="datatable">数据表</option>
+              </select>
+              <span v-if="comp.props.child" class="pp-slot-type">{{ childTypeLabel(comp.props.child) }}</span>
+              <button
+                v-if="comp.props.child"
+                class="pp-slot-edit-btn"
+                @click="comp._selectedChildIndex = 0"
+              >编辑</button>
+            </div>
+          </div>
+        </template>
+
+        <!-- View B: Child component editor -->
+        <template v-else>
+          <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回资料设置</button>
+
+          <div v-if="editingChild" class="pp-child-editor">
+            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }}</h4>
+
+            <!-- Child chart props -->
+            <div v-if="editingChild.type === 'chart'">
+              <div class="pp-field">
+                <label>标题</label>
+                <input type="text" v-model="editingChild.props.title" />
+              </div>
+              <div class="pp-field">
+                <label>图表类型</label>
+                <select v-model="editingChild.props.chartType">
+                  <option value="bar">柱状图</option>
+                  <option value="pie">饼图</option>
+                  <option value="line">折线图</option>
+                  <option value="stacked-bar">堆叠柱状图</option>
+                  <option value="dumbbell">哑铃图</option>
+                  <option value="trend-badge">涨跌徽标</option>
+                  <option value="radar">雷达图</option>
+                  <option value="sankey">桑基图</option>
+                </select>
+              </div>
+              <div class="pp-field">
+                <label>CSV 数据</label>
+                <textarea v-model="editingChild.props.csvText" rows="6" style="font-family:monospace;font-size:12px;"></textarea>
+              </div>
+            </div>
+
+            <!-- Child text props -->
+            <div v-if="editingChild.type === 'text'">
+              <div class="pp-field">
+                <label>文本内容</label>
+                <textarea v-model="editingChild.props.text" rows="3"></textarea>
+              </div>
+              <div class="pp-field">
+                <label>字号</label>
+                <input type="number" v-model.number="editingChild.props.fontSize" min="8" max="200" />
+              </div>
+              <div class="pp-field">
+                <label>颜色</label>
+                <input type="color" v-model="editingChild.props.color" />
+              </div>
+            </div>
+
+            <!-- Child image props -->
+            <div v-if="editingChild.type === 'image'">
+              <div class="pp-field">
+                <label>图片 URL</label>
+                <input type="text" v-model="editingChild.props.src" placeholder="https://..." />
+              </div>
+              <div class="pp-field">
+                <label>或从实践选取</label>
+                <PracticeImagePicker
+                  v-if="dossierId"
+                  :dossier-id="dossierId"
+                  v-model="editingChild.props.src"
+                  @select="(m) => { if (!editingChild.props.alt) editingChild.props.alt = m.name.replace(/\.[^.]+$/, '') }"
+                />
+              </div>
+              <div class="pp-field">
+                <label>填充模式</label>
+                <select v-model="editingChild.props.objectFit">
+                  <option value="cover">Cover 裁剪</option>
+                  <option value="contain">Contain 完整</option>
+                  <option value="fill">Fill 拉伸</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Child agri-sensor props -->
+            <div v-if="editingChild.type === 'agri-sensor'">
+              <div class="pp-field">
+                <label>标题</label>
+                <input type="text" v-model="editingChild.props.title" />
+              </div>
+              <h4 class="pp-subtitle">
+                传感器
+                <button class="pp-add" @click="addSensor(editingChild)">+ 添加</button>
+              </h4>
+              <div v-for="(s, si) in editingChild.props.sensors" :key="si" class="pp-timeline-row">
+                <div class="pp-timeline-fields">
+                  <input type="text" v-model="s.name" placeholder="名称" class="pp-tl-date" />
+                  <input type="number" v-model.number="s.value" placeholder="值" class="pp-tl-title" />
+                  <input type="text" v-model="s.unit" placeholder="单位" style="width:50px;" />
+                </div>
+                <select v-model="s.status" style="width:100%;margin-top:4px;">
+                  <option value="normal">正常</option>
+                  <option value="warning">警告</option>
+                  <option value="error">危险</option>
+                </select>
+                <button v-if="editingChild.props.sensors.length > 1" class="pp-sr-del" @click="removeSensor(editingChild, si)">×</button>
+              </div>
+            </div>
+
+            <!-- Child datatable props -->
+            <div v-if="editingChild.type === 'datatable'">
+              <div class="pp-field">
+                <label>标题</label>
+                <input type="text" v-model="editingChild.props.title" />
+              </div>
+              <h4 class="pp-subtitle">
+                列定义
+                <button class="pp-add" @click="addDatatableColumn(editingChild)">+ 添加列</button>
+              </h4>
+              <div class="pp-dt-columns">
+                <div v-for="(col, ci) in editingChild.props.columns" :key="'col'+ci" class="pp-dt-col-item">
+                  <input type="text" v-model="editingChild.props.columns[ci]" placeholder="列名" class="pp-dt-col-input" />
+                  <button v-if="editingChild.props.columns.length > 1" class="pp-sr-del" @click="removeDatatableColumn(editingChild, ci)">×</button>
+                </div>
+              </div>
+              <h4 class="pp-subtitle">
+                数据行
+                <button class="pp-add" @click="addDatatableRow(editingChild)">+ 添加行</button>
+              </h4>
+              <div v-for="(row, ri) in editingChild.props.rows" :key="'row'+ri" class="pp-dt-row">
+                <div class="pp-dt-row-inputs">
+                  <input v-for="(col, ci) in editingChild.props.columns" :key="ci" type="text" v-model="editingChild.props.rows[ri][ci]" :placeholder="col" class="pp-dt-cell" />
+                </div>
+                <button v-if="editingChild.props.rows.length > 1" class="pp-sr-del" @click="removeDatatableRow(editingChild, ri)">×</button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
     </template>
   </div>
 </template>
@@ -828,6 +1014,7 @@ import { useRoute } from 'vue-router'
 import { state, getSelected, deleteComponent } from './stageEditor.js'
 import { createComponent, createEmptyChildComponent, defaultCsvFor } from './componentFactory.js'
 import PracticeImagePicker from './PracticeImagePicker.vue'
+import DocumentFilePicker from './DocumentFilePicker.vue'
 import VillageSearchField from './map3d/VillageSearchField.vue'
 
 const route = useRoute()
@@ -836,7 +1023,7 @@ const dossierId = computed(() => route.params.dossierId || '')
 const comp = computed(() => getSelected())
 
 function typeLabel(type) {
-  const labels = { text: '📝 文本', image: '🖼 图片', chart: '📊 图表', 'agri-sensor': '🌡 传感器', 'timeline': '⏳ 时间轴', 'datatable': '📋 数据表', 'layout-box': '📦 多组件框', 'flow-box': '🎠 流动组件框', 'map-3d': '🏔️ 村庄 3D 地形图' }
+  const labels = { text: '📝 文本', image: '🖼 图片', chart: '📊 图表', 'agri-sensor': '🌡 传感器', 'timeline': '⏳ 时间轴', 'datatable': '📋 数据表', 'layout-box': '📦 多组件框', 'flow-box': '🎠 流动组件框', 'map-3d': '🏔️ 村庄 3D 地形图', 'document': '📄 资料卡' }
   return labels[type] || type
 }
 
@@ -905,6 +1092,10 @@ const editingChild = computed(() => {
     const ev = comp.value.props.events[comp.value._selectedChildIndex]
     return ev ? ev.child : null
   }
+  // document: single child in props.child
+  if (comp.value.type === 'document') {
+    return comp.value.props.child
+  }
   // layout-box and flow-box: child is in props.children array
   if (comp.value.props.children) {
     return comp.value.props.children[comp.value._selectedChildIndex] || null
@@ -927,6 +1118,41 @@ function childTypeLabel(child) {
     return ctLabels[child.props.chartType] || '图表'
   }
   return labels[child.type] || child.type
+}
+
+const FILE_KIND_ICONS = {
+  image: '🖼',
+  av: '🎬',
+  doc: '📄',
+  table: '📊',
+  other: '📎',
+}
+
+function fileKindIcon(kind) {
+  return FILE_KIND_ICONS[kind] || '📎'
+}
+
+let _nextDocumentChildId = Date.now() + 200000
+function onDocumentChildTypeChange(comp, typeVal) {
+  if (!typeVal) {
+    comp.props.child = null
+    return
+  }
+  let type = typeVal
+  let chartType = 'bar'
+  if (typeVal.startsWith('chart:')) {
+    type = 'chart'
+    chartType = typeVal.slice(6)
+  }
+  const child = createComponent(type, 0, 0, chartType)
+  child.id = _nextDocumentChildId++
+  comp.props.child = child
+}
+
+function onDocumentFilePicked(comp, { url, name, kind }) {
+  comp.props.fileUrl = url
+  comp.props.fileName = name
+  comp.props.fileKind = kind
 }
 
 function onSlotCountChange(comp) {
@@ -1325,5 +1551,21 @@ function removeDatatableRow(comp, ri) {
 
 .pp-child-editor {
   margin-top: 0.5rem;
+}
+
+.pp-file-info {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  background: rgba(44,125,160,0.04);
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+.pp-file-name {
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>
