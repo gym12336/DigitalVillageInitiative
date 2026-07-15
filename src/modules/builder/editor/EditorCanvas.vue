@@ -12,6 +12,7 @@
         <button class="tb-btn" @click="addToCanvas('agri-sensor')">🌡 传感器</button>
         <button class="tb-btn" @click="addToCanvas('timeline')">⏱ 时间轴</button>
         <button class="tb-btn" @click="addToCanvas('datatable')">📋 数据表</button>
+        <button class="tb-btn" @click="addToCanvas('document')">📄 资料</button>
         <button class="tb-btn" @click="addToCanvas('layout-box')">📦 多组件框</button>
         <button class="tb-btn" @click="addToCanvas('flow-box')">🎠 流动框</button>
         <button class="tb-btn" @click="addToCanvas('map-3d')">🏔️ 3D地图</button>
@@ -239,6 +240,51 @@ function renderFlowBoxMarkup(comp) {
   return `<div style="position:relative;width:100%;height:100%;border:1px solid #e8edf2;border-radius:16px;background:#fafdfe;overflow:hidden;" data-flow-box>${childHtml}${dotsHtml}</div>`
 }
 
+function renderDocumentMarkup(comp) {
+  const p = comp.props
+  const title = p.title || p.fileName || ''
+
+  // Title bar
+  const titleHtml = title
+    ? `<span style="font-size:13px;font-weight:600;color:#1c2834;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title)}</span>`
+    : ''
+
+  const fileIcon = p.fileKind
+    ? ({ image: '🖼', av: '🎬', doc: '📄', table: '📊' }[p.fileKind] || '📎')
+    : ''
+
+  const headerHtml = `<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:rgba(44,125,160,0.05);border-bottom:1px solid #e8edf2;min-height:32px;">
+    <span style="font-size:16px;">📄</span>
+    ${titleHtml}
+    <div style="flex:1;"></div>
+    ${fileIcon ? `<span style="font-size:14px;opacity:0.5;">${fileIcon}</span>` : ''}
+  </div>`
+
+  const innerH = comp.height - 32 // subtract header height
+  const innerW = comp.width - 16
+
+  // Slot area
+  let slotHtml = ''
+  const child = p.child
+  if (child) {
+    const childComp = {
+      id: child.id,
+      type: child.type,
+      x: 4,
+      y: 4,
+      width: innerW - 8,
+      height: innerH - 8,
+      props: child.props,
+    }
+    const innerMarkup = renderComponentMarkup(childComp)
+    slotHtml = `<div style="position:absolute;left:8px;top:32px;width:${innerW}px;height:${innerH}px;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.06);overflow:hidden;">${innerMarkup}</div>`
+  } else {
+    slotHtml = `<div style="position:absolute;left:8px;top:32px;width:${innerW}px;height:${innerH}px;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.06);overflow:hidden;border:2px dashed #d0dbe3;display:flex;align-items:center;justify-content:center;color:#8ea3b2;font-size:14px;">拖入组件</div>`
+  }
+
+  return `<div style="position:relative;width:100%;height:100%;border:1px solid #e8edf2;border-radius:16px;background:#fafdfe;overflow:hidden;" data-document>${headerHtml}${slotHtml}</div>`
+}
+
 function renderComponentMarkup(c) {
   const selected = state.selectedId === c.id
   const selClass = selected ? ' ec-sel' : ''
@@ -280,6 +326,9 @@ function renderComponentMarkup(c) {
       break
     case 'map-3d':
       inner = `<div style="width:100%;height:100%;border-radius:12px;background:transparent;"></div>`
+      break
+    case 'document':
+      inner = renderDocumentMarkup(c)
       break
   }
 
@@ -419,6 +468,29 @@ async function onDrop(e) {
           child.height = 0
           container.props.children.push(child)
           container.props.activeIndex = container.props.children.length - 1
+          pushHistory()
+          return
+        }
+      }
+    }
+    // Check if dropping into a document component slot
+    const docEl = dropEl ? dropEl.closest('[data-document]') : null
+    if (docEl) {
+      const compEl = docEl.closest('[data-component-id]')
+      if (compEl) {
+        const containerId = Number(compEl.dataset.componentId)
+        const container = state.components.find(c => c.id === containerId)
+        if (container && container.type === 'document') {
+          // Only allow leaf components (no containers, no map3d, no timeline)
+          const ALLOWED_IN_DOCUMENT = ['text', 'image', 'chart', 'agri-sensor', 'datatable']
+          if (!ALLOWED_IN_DOCUMENT.includes(info.type)) return
+          const child = createComponent(info.type, 0, 0, info.chartType)
+          child.id = state.nextId++
+          child.x = 0
+          child.y = 0
+          child.width = 0
+          child.height = 0
+          container.props.child = child
           pushHistory()
           return
         }
