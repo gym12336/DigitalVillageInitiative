@@ -96,6 +96,19 @@ export function validatePlanRequest(body = {}) {
 }
 
 /**
+ * 校验关键词提取请求：{ idea }。
+ * idea 非空字符串，长度不超过 IDEA_MAX。
+ */
+export function validateKeywordsRequest(body = {}) {
+  const { idea } = body || {}
+  assertString(idea, 'idea')
+  const i = idea.trim()
+  if (!i) throw httpError(400, 'idea 不能为空')
+  if (i.length > IDEA_MAX) throw httpError(400, `idea 长度不能超过 ${IDEA_MAX} 字`)
+  return { idea: i }
+}
+
+/**
  * 校验一份档案对象。用于 POST/PUT/import。
  * dossier 主体后端不拆解，只校验：有字符串 id、payload 可序列化且不超上限，
  * 并抽取 title/stage 供冗余列（单一数据源=payload）。
