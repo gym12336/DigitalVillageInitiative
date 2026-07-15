@@ -169,6 +169,25 @@ describe('Map3DComponent - preview mode', () => {
     expect(comp.props.markers[0].popupHeight).toBe(180)
   })
 
+  it('updates marker position on marker drag', async () => {
+    const markers = [
+      { id: 'm1', lng: 100, lat: 23, child: null, popupWidth: 240, popupHeight: 180 },
+    ]
+    const comp = makeComponent({ centerLng: 100, centerLat: 23, markers })
+    mount(Map3DComponent, {
+      props: { component: comp, mode: 'preview' },
+    })
+    await nextTick()
+    await nextTick()
+    const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
+    const result = await createScene.mock.results[createScene.mock.results.length - 1].value
+    expect(result.onMarkerDragged).toHaveBeenCalled()
+    const cb = result.onMarkerDragged.mock.calls[0][0]
+    cb('m1', 103, 26)
+    expect(comp.props.markers[0].lng).toBe(103)
+    expect(comp.props.markers[0].lat).toBe(26)
+  })
+
   it('calls setPlacementMode when _placementMode changes', async () => {
     const comp = makeComponent({ centerLng: 100, centerLat: 23 })
     const w = mount(Map3DComponent, {
@@ -188,5 +207,27 @@ describe('Map3DComponent - preview mode', () => {
     await nextTick()
     await nextTick()
     expect(result.setPlacementMode).toHaveBeenCalledWith(false)
+  })
+
+  it('syncs markers array changes to scene controller', async () => {
+    const comp = makeComponent({ centerLng: 100, centerLat: 23, markers: [] })
+    mount(Map3DComponent, {
+      props: { component: comp, mode: 'preview' },
+    })
+    await nextTick()
+    await nextTick()
+    const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
+    const result = await createScene.mock.results[createScene.mock.results.length - 1].value
+
+    // Push a new marker directly to the array
+    comp.props.markers.push({
+      id: 'm_new', lng: 104, lat: 27, child: null, popupWidth: 240, popupHeight: 180,
+    })
+    await nextTick()
+    await nextTick()
+
+    // Should trigger clearMarkers + re-add
+    expect(result.clearMarkers).toHaveBeenCalled()
+    expect(result.addMarker).toHaveBeenCalled()
   })
 })
