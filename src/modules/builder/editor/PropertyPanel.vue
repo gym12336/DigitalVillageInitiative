@@ -29,7 +29,15 @@
       <div class="pp-section">
         <h3 class="pp-title">
           <span>{{ typeLabel(comp.type) }}</span>
-          <button class="pp-del" @click="deleteComponent(comp.id)" title="删除组件">🗑</button>
+          <div class="pp-title-actions">
+            <button
+              v-if="['chart', 'text'].includes(comp.type)"
+              class="pp-ai-btn"
+              @click="showAiFill = true"
+              title="AI 从档案材料中提取数据填充"
+            >✨ AI 填充</button>
+            <button class="pp-del" @click="deleteComponent(comp.id)" title="删除组件">🗑</button>
+          </div>
         </h3>
 
         <!-- Position & Size (all types) -->
@@ -59,7 +67,22 @@
       <div v-if="comp.type === 'text'" class="pp-section">
         <h4 class="pp-subtitle">文本内容</h4>
         <div class="pp-field">
+          <label>
+            文本内容
+            <button
+              class="pp-polish-btn"
+              @click="polishTarget = { text: comp.props.text, context: 'text组件正文' }; showPolish = true"
+              title="AI 润色"
+            >✨</button>
+          </label>
           <textarea v-model="comp.props.text" rows="3"></textarea>
+          <AiPolishPopover
+            :text="polishTarget.text"
+            :context="polishTarget.context"
+            :visible="showPolish && polishTarget.context === 'text组件正文'"
+            @close="showPolish = false"
+            @select="onPolishSelect"
+          />
         </div>
         <h4 class="pp-subtitle">样式</h4>
         <div class="pp-field-row">
@@ -140,8 +163,22 @@
       <!-- Chart props -->
       <div v-if="comp.type === 'chart'" class="pp-section">
         <div class="pp-field">
-          <label>标题</label>
+          <label>
+            标题
+            <button
+              class="pp-polish-btn"
+              @click="polishTarget = { text: comp.props.title, context: '图表标题' }; showPolish = true"
+              title="AI 润色"
+            >✨</button>
+          </label>
           <input type="text" v-model="comp.props.title" />
+          <AiPolishPopover
+            :text="polishTarget.text"
+            :context="polishTarget.context"
+            :visible="showPolish && polishTarget.context === '图表标题'"
+            @close="showPolish = false"
+            @select="onPolishSelect"
+          />
         </div>
         <div class="pp-field">
           <label>图表类型</label>
@@ -1148,17 +1185,32 @@
         </template>
       </div>
     </template>
+
+    <AiFillSelector
+      :dossier-id="dossierId"
+      :component-type="comp?.type || ''"
+      :visible="showAiFill"
+      @close="showAiFill = false"
+      @apply="onAiFillApply"
+    />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { state, getSelected, deleteComponent, pushHistory } from './stageEditor.js'
 import { createComponent, createEmptyChildComponent, defaultCsvFor, MATERIAL_KIND_ICONS } from './componentFactory.js'
 import PracticeImagePicker from './PracticeImagePicker.vue'
 import DocumentFilePicker from './DocumentFilePicker.vue'
 import VillageSearchField from './map3d/VillageSearchField.vue'
+import AiFillSelector from './AiFillSelector.vue'
+import AiPolishPopover from './AiPolishPopover.vue'
+
+// AI fill & polish state
+const showAiFill = ref(false)
+const showPolish = ref(false)
+const polishTarget = ref({ text: '', context: '' })
 
 const route = useRoute()
 const dossierId = computed(() => route.params.dossierId || '')
@@ -1482,6 +1534,33 @@ function addDatatableRow(comp) {
 function removeDatatableRow(comp, ri) {
   if (comp.props.rows.length > 1) comp.props.rows.splice(ri, 1)
 }
+
+// -- AI fill & polish handlers --
+
+function onAiFillApply(data) {
+  if (!comp.value) return
+
+  if (comp.value.type === 'chart') {
+    comp.value.props.title = data.title || comp.value.props.title
+    comp.value.props.chartType = data.chartType || comp.value.props.chartType
+    comp.value.props.csvText = data.csvText || comp.value.props.csvText
+  } else if (comp.value.type === 'text') {
+    comp.value.props.text = data.text || comp.value.props.text
+  }
+  pushHistory()
+  showAiFill.value = false
+}
+
+function onPolishSelect(polished) {
+  if (!comp.value) return
+  if (polishTarget.value.context === 'text组件正文') {
+    comp.value.props.text = polished
+  } else if (polishTarget.value.context === '图表标题') {
+    comp.value.props.title = polished
+  }
+  pushHistory()
+  showPolish.value = false
+}
 </script>
 
 <style scoped>
@@ -1778,4 +1857,23 @@ function removeDatatableRow(comp, ri) {
   color: #8ea3b2;
   font-family: monospace;
 }
+
+.pp-title-actions { display: flex; align-items: center; gap: 0.4rem; }
+.pp-ai-btn {
+  border: 1px solid #2c7da0; border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  background: transparent; color: #2c7da0;
+  font-size: 0.72rem; cursor: pointer; font-weight: 600;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.pp-ai-btn:hover {
+  background: #2c7da0; color: #fff;
+}
+.pp-polish-btn {
+  border: none; background: transparent; cursor: pointer;
+  font-size: 0.75rem; padding: 0 0.2rem; opacity: 0.6;
+  transition: opacity 0.15s;
+}
+.pp-polish-btn:hover { opacity: 1; }
 </style>
