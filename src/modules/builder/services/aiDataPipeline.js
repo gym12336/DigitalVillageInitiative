@@ -26,16 +26,18 @@ export async function extractForComponent(dossierId, componentType) {
       method: 'POST',
       body: { dossierId, componentType },
     })
-    _cache.set(key, result)
+    // 只缓存成功结果，error/empty 不缓存（允许重试）
+    if (result.source === 'ai') {
+      _cache.set(key, result)
+    }
     return result
   } catch (e) {
-    const fallback = {
+    return {
       extracted: {},
       _meta: { extractedAt: new Date().toISOString(), model: '', sourcesUsed: 0 },
       source: 'error',
       error: e?.message || '网络错误',
     }
-    return fallback
   }
 }
 

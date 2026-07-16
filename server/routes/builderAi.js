@@ -13,7 +13,7 @@ export function makeBuilderAiRouter(db, secret) {
   router.post('/index-material', async (req, res, next) => {
     try {
       const { rawText, fileName } = req.body || {}
-      if (!rawText || !String(rawText).trim()) throw httpError(400, '缺少待索引文本')
+      if (!String(rawText || '').trim()) throw httpError(400, '缺少待索引文本')
       const result = await indexMaterial(String(rawText), String(fileName || ''))
       res.json(result)
     } catch (e) {

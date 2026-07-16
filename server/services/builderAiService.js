@@ -50,7 +50,7 @@ export async function indexMaterial(rawText, fileName, opts = {}) {
     return emptyIndex('error')
   }
 
-  if (!raw || typeof raw !== 'object') return emptyIndex('error')
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyIndex('error')
 
   return {
     _index: {
@@ -89,7 +89,11 @@ export async function extractForComponent(componentType, materials = [], opts = 
   if (!['chart', 'text'].includes(componentType)) return emptyExtract('empty')
 
   const list = Array.isArray(materials) ? materials : []
-  const withText = list.filter(m => m.rawText && String(m.rawText).trim())
+  // rawText 优先，fallback 到 text（兼容旧上传的材料）
+  const withText = list.filter(m => {
+    const t = (m.rawText || m.text || '')
+    return String(t).trim()
+  }).map(m => ({ ...m, rawText: m.rawText || m.text || '' }))
   if (!withText.length) return emptyExtract('empty')
 
   const chatImpl = opts.chatImpl || chatJSON

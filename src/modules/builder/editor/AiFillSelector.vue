@@ -136,9 +136,16 @@ function onApply() {
   if (props.componentType === 'chart') {
     const checked = items.value.filter(d => d._checked)
     if (!checked.length) return
+    function csvEscape(v) {
+      const s = String(v || '')
+      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+        return `"${s.replace(/"/g, '""')}"`
+      }
+      return s
+    }
     const csvRows = ['label,value']
     checked.forEach(d => {
-      csvRows.push(`${d.label},${d.value}`)
+      csvRows.push(`${csvEscape(d.label)},${csvEscape(d.value)}`)
     })
     emit('apply', {
       title: suggestedTitle.value,
