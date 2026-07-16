@@ -36,6 +36,8 @@ export function makeBuilderAiRouter(db, secret) {
       const result = await extractForComponent(String(componentType), materials, {
         chartType: chartType || undefined,
         intent: intent || undefined,
+        columns: req.body.columns || undefined,
+        rows: req.body.rows || undefined,
       })
       res.json(result)
     } catch (e) {
