@@ -12,11 +12,13 @@
         正在从档案材料中提取数据...
       </div>
 
-      <!-- Error / empty -->
+      <!-- Error -->
       <div v-else-if="error" class="aif-body aif-empty">
         <p>{{ error }}</p>
       </div>
-      <div v-else-if="!items.length" class="aif-body aif-empty">
+
+      <!-- Chart: empty (no data) -->
+      <div v-else-if="componentType === 'chart' && !items.length" class="aif-body aif-empty">
         <p>暂无可提取的数据</p>
       </div>
 
