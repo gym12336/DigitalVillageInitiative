@@ -31,11 +31,11 @@
           <span>{{ typeLabel(comp.type) }}</span>
           <div class="pp-title-actions">
             <button
-              v-if="['chart', 'text'].includes(comp.type)"
+              v-if="['chart', 'text', 'timeline', 'map-3d'].includes(comp.type)"
               class="pp-ai-btn"
               @click="showAiFill = true"
-              title="AI 从档案材料中提取数据填充"
-            >✨ AI 填充</button>
+              :title="comp.type === 'map-3d' ? 'AI 从档案材料中搜索地点事件' : 'AI 从档案材料中提取数据填充'"
+            >{{ comp.type === 'map-3d' ? '🔍 AI 搜索' : '✨ AI 填充' }}</button>
             <button class="pp-del" @click="deleteComponent(comp.id)" title="删除组件">🗑</button>
           </div>
         </h3>
@@ -1193,6 +1193,7 @@
       :dossier-id="dossierId"
       :component-type="comp?.type || ''"
       :chart-type="comp?.props?.chartType || 'bar'"
+      :materials="materials"
       :visible="showAiFill"
       @close="showAiFill = false"
       @apply="onAiFillApply"
@@ -1201,7 +1202,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { state, getSelected, deleteComponent, pushHistory } from './stageEditor.js'
 import { createComponent, createEmptyChildComponent, defaultCsvFor, MATERIAL_KIND_ICONS } from './componentFactory.js'
@@ -1210,6 +1211,7 @@ import DocumentFilePicker from './DocumentFilePicker.vue'
 import VillageSearchField from './map3d/VillageSearchField.vue'
 import AiFillSelector from './AiFillSelector.vue'
 import AiPolishPopover from './AiPolishPopover.vue'
+import { apiGetDossier } from '../../practice/mine/api.js'
 
 // AI fill & polish state
 const showAiFill = ref(false)
@@ -1219,6 +1221,22 @@ const polishTarget = ref({ text: '', context: '' })
 
 const route = useRoute()
 const dossierId = computed(() => route.params.dossierId || '')
+
+const dossierMaterials = ref([])
+
+async function fetchDossierMaterials() {
+  if (!dossierId.value) return
+  try {
+    const dossier = await apiGetDossier(dossierId.value)
+    dossierMaterials.value = dossier?.collected?.materials || []
+  } catch (e) {
+    console.warn('[PropertyPanel] 获取档案材料失败', e?.message)
+  }
+}
+
+onMounted(() => { fetchDossierMaterials() })
+
+const materials = computed(() => dossierMaterials.value)
 
 const comp = computed(() => getSelected())
 
@@ -1551,6 +1569,14 @@ function onAiFillApply(data) {
     comp.value.props.csvText = data.csvText || comp.value.props.csvText
   } else if (comp.value.type === 'text') {
     comp.value.props.text = data.text || comp.value.props.text
+  } else if (comp.value.type === 'timeline') {
+    // 追加 AI 选中的事件到现有事件列表末尾
+    if (Array.isArray(data.events) && data.events.length) {
+      if (!Array.isArray(comp.value.props.events)) {
+        comp.value.props.events = []
+      }
+      comp.value.props.events.push(...data.events)
+    }
   }
   pushHistory()
   showAiFill.value = false
