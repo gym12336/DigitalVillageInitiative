@@ -118,9 +118,29 @@ function normalizeDataOption(chartType, d) {
   }
 }
 
+function normalizeTimelineEvent(d) {
+  if (!d.date && !d.title) return null
+  return {
+    date: String(d.date || ''),
+    title: String(d.title || ''),
+    description: String(d.description || ''),
+    _source: String(d._source || ''),
+  }
+}
+
+function normalizeLocationEvent(d) {
+  if (!d.locationName && !d.eventTitle) return null
+  return {
+    locationName: String(d.locationName || ''),
+    eventTitle: String(d.eventTitle || ''),
+    description: String(d.description || ''),
+    _source: String(d._source || ''),
+  }
+}
+
 /**
  * 从档案材料中为指定组件类型提取结构化数据。
- * @param {'chart'|'text'} componentType
+ * @param {'chart'|'text'|'timeline'|'map-3d'} componentType
  * @param {Array<{name:string, rawText:string, _index:object|null}>} materials
  * @param {object} [opts]
  * @param {string} [opts.chartType] - 图表子类型（如 dumbbell / stacked-bar），text 忽略
@@ -129,7 +149,7 @@ function normalizeDataOption(chartType, d) {
  * @returns {Promise<{extracted: object, _meta: object, source: string}>}
  */
 export async function extractForComponent(componentType, materials = [], opts = {}) {
-  if (!['chart', 'text', 'datatable'].includes(componentType)) return emptyExtract('empty')
+  if (!['chart', 'text', 'datatable', 'timeline', 'map-3d'].includes(componentType)) return emptyExtract('empty')
 
   const list = Array.isArray(materials) ? materials : []
   // rawText 优先，fallback 到 text（兼容旧上传的材料）
@@ -221,6 +241,30 @@ export async function extractForComponent(componentType, materials = [], opts = 
       extracted: extractedData,
       _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
       source: 'ai',
+    }
+  }
+
+  // componentType === 'timeline'
+  if (componentType === 'timeline') {
+    const events = Array.isArray(extracted.events)
+      ? extracted.events.map(normalizeTimelineEvent).filter(Boolean)
+      : []
+    return {
+      extracted: { events },
+      _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
+      source: events.length ? 'ai' : 'empty',
+    }
+  }
+
+  // componentType === 'map-3d'
+  if (componentType === 'map-3d') {
+    const locationEvents = Array.isArray(extracted.locationEvents)
+      ? extracted.locationEvents.map(normalizeLocationEvent).filter(Boolean)
+      : []
+    return {
+      extracted: { locationEvents },
+      _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
+      source: locationEvents.length ? 'ai' : 'empty',
     }
   }
 
