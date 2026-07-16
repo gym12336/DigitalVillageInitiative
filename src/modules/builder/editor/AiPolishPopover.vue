@@ -53,14 +53,13 @@ watch(() => props.visible, async (v) => {
   try {
     const result = await apiPolish(props.text, props.context)
     if (result.source === 'error') {
-      // 失败时返回原文 + changes 为空
       error.value = 'AI 润色暂不可用'
       return
     }
-    // apiPolish 返回 { polished, changes, source }
-    // 我们需要多个选项；当前 api 只返回一个 polished 版本
-    // 一期：展示 polished 版本作为唯一选项
-    if (result.polished && result.polished !== props.text) {
+    if (result.options && result.options.length) {
+      options.value = result.options
+    } else if (result.polished && result.polished !== props.text) {
+      // 兼容旧的单选项返回值
       options.value = [result.polished]
     } else {
       error.value = '未生成润色建议'

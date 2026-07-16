@@ -195,7 +195,7 @@ export async function generateBigComponent(intent = '', opts = {}) {
 // ==================== 文案润色 ====================
 
 function emptyPolish(source) {
-  return { polished: '', changes: '', source }
+  return { options: [], changes: '', source }
 }
 
 /**
@@ -225,11 +225,15 @@ export async function polishText(text, opts = {}) {
     return { polished: clean, changes: '', source: 'error' }
   }
 
-  if (!raw || typeof raw !== 'object') return { polished: clean, changes: '', source: 'error' }
+  if (!raw || typeof raw !== 'object') return emptyPolish('error')
+
+  const options = Array.isArray(raw.options)
+    ? raw.options.map(str).filter(s => s && s !== clean).slice(0, 3)
+    : (raw.polished && raw.polished !== clean ? [str(raw.polished)] : [])
 
   return {
-    polished: str(raw.polished) || clean,
+    options,
     changes: str(raw.changes),
-    source: 'ai',
+    source: options.length ? 'ai' : 'empty',
   }
 }
