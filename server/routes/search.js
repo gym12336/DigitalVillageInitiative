@@ -2,7 +2,8 @@
 // 联网搜索路由：POST /api/search/web，需登录。
 import { Router } from 'express'
 import { makeAuth } from '../middleware/auth.js'
-import { httpError } from '../lib/validate.js'
+import { chatJSON } from '../lib/deepseek.js'
+import { httpError, validateKeywordsRequest } from '../lib/validate.js'
 import { searchVillage } from '../services/searchService.js'
 
 /**
@@ -25,6 +26,40 @@ export function makeSearchRouter(db, secret, searchServiceImpl) {
         idea: typeof idea === 'string' ? idea : '',
       })
       res.json({ results, overview: overview || null })
+    } catch (e) {
+      next(e)
+    }
+  })
+
+  const KEYWORDS_SYSTEM = [
+    '你是搜索关键词提取助手。从用户的实践 idea 中提取搜索关键词，只输出 JSON。',
+    '规则：',
+    '1. 必须包含 idea 中出现的村名全称（如"陈家铺村"），一个不漏',
+    '2. 必须包含 idea 中出现的具体产品、手艺、动作',
+    '3. 为每个实体补充 1-2 个关联词（竹编→非遗；卖→电商；支教→课程）',
+    '4. 每个词 2-8 字，共 5-15 个，JSON 格式：{"keywords": [...]}',
+  ].join('\n')
+
+  router.post('/keywords', async (req, res, next) => {
+    try {
+      const { idea } = validateKeywordsRequest(req.body || {})
+      let keywords = []
+      try {
+        const result = await chatJSON({
+          system: KEYWORDS_SYSTEM,
+          user: `从下面这句话提取搜索关键词，村名必须原样保留：\n\n"${idea}"`,
+          maxTokens: 300,
+        })
+        if (Array.isArray(result?.keywords)) {
+          keywords = result.keywords
+            .map((w) => (typeof w === 'string' ? w.trim() : ''))
+            .filter((w) => w.length >= 2)
+            .slice(0, 15)
+        }
+      } catch {
+        // 无 key / 超时 / 坏输出 → keywords 保持空数组，前端走 n-gram 兜底
+      }
+      res.json({ keywords })
     } catch (e) {
       next(e)
     }

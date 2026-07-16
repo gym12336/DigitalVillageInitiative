@@ -105,4 +105,64 @@ describe('server/services/searchService.searchVillage', () => {
     expect(results).toEqual([])
     expect(overview).toBeNull()
   })
+
+  it('Web Search 某维度抛错 → 降级为空，不影响其他维度', async () => {
+    const mockSearchBocha = vi.fn()
+      .mockRejectedValueOnce(new Error('timeout')) // overview 维度抛错
+      .mockResolvedValueOnce(bochaResult([['A', 'https://a.com', '...']]))
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+
+    const mockSearchBochaAI = vi.fn().mockResolvedValue({ answer: '', references: [] })
+
+    const { results } = await searchVillage({
+      village: '陈家铺村',
+      searchBochaImpl: mockSearchBocha,
+      searchBochaAIImpl: mockSearchBochaAI,
+    })
+
+    expect(results.length).toBeGreaterThanOrEqual(1)
+    expect(mockSearchBocha).toHaveBeenCalledTimes(4) // 全部维度仍执行
+  })
+
+  it('AI Search 抛错 → overview 为 null，results 不受影响', async () => {
+    const mockSearchBocha = vi.fn()
+      .mockResolvedValueOnce(bochaResult([['A', 'https://a.com', '...']]))
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+
+    const mockSearchBochaAI = vi.fn().mockRejectedValue(new Error('AI search failed'))
+
+    const { results, overview } = await searchVillage({
+      village: '陈家铺村',
+      searchBochaImpl: mockSearchBocha,
+      searchBochaAIImpl: mockSearchBochaAI,
+    })
+
+    expect(results.length).toBe(1)
+    expect(overview).toBeNull()
+  })
+
+  it('idea 关键词命中标题 → relevance medium', async () => {
+    const mockSearchBocha = vi.fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(bochaResult([['乡村振兴案例', 'https://b.com', '...']]))
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+
+    const mockSearchBochaAI = vi.fn().mockResolvedValue({ answer: '', references: [] })
+
+    const { results } = await searchVillage({
+      village: '陈家铺村',
+      idea: '乡村振兴 竹编',
+      searchBochaImpl: mockSearchBocha,
+      searchBochaAIImpl: mockSearchBochaAI,
+    })
+
+    // 标题不含村名但含「乡村振兴」关键词 → medium
+    const item = results.find((r) => r.title === '乡村振兴案例')
+    expect(item).toBeDefined()
+    expect(item.relevance).toBe('medium')
+  })
 })

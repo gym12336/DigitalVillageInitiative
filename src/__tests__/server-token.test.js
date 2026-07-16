@@ -25,3 +25,11 @@ describe('server/lib/token', () => {
     expect(() => verifyToken('x', '')).toThrow(/secret/)
   })
 })
+
+describe('token.verifyToken — 过期', () => {
+  it('过期 token 返回 null', () => {
+    const token = signToken({ id: 'u1' }, 'secret', '0ms')
+    const payload = verifyToken(token, 'secret')
+    expect(payload).toBeNull()
+  })
+})

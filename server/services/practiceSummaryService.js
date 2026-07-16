@@ -38,6 +38,7 @@ function normalize(raw) {
  *   source: 'ai' 成功 | 'empty' 无数据 | 'error' 失败兜底
  */
 export async function summarize(data = {}, opts = {}) {
+  if (!data || typeof data !== 'object') return emptyResult('empty')
   const people = Array.isArray(data.people) ? data.people : []
   const metricValues = Array.isArray(data.metricValues) ? data.metricValues : []
   const materials = Array.isArray(data.materials) ? data.materials : []

@@ -190,3 +190,18 @@ export async function apiSearchWeb({ village, idea } = {}) {
     return { results: [], overview: null }
   }
 }
+
+/**
+ * AI 关键词提取。失败静默返回空数组，由调用方走 n-gram 兜底。
+ */
+export async function apiExtractKeywords({ idea } = {}) {
+  try {
+    const data = await request('/api/search/keywords', {
+      method: 'POST',
+      body: { idea },
+    })
+    return data || { keywords: [] }
+  } catch {
+    return { keywords: [] }
+  }
+}

@@ -5,8 +5,9 @@ export function makeConfigRouter() {
 
   router.get('/', (_req, res) => {
     res.json({
-      tiandituKey: process.env.TIANDITU_KEY || '',
-      ionToken: process.env.CESIUM_ION_TOKEN || '',
+      amapJsKey: process.env.AMAP_JS_KEY || '',
+      amapWebKey: process.env.AMAP_WEB_KEY || '',
+      amapSecurityJsCode: process.env.AMAP_SECURITY_JS_CODE || '',
     })
   })
 

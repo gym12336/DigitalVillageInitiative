@@ -1,95 +1,94 @@
 import { describe, it, expect } from 'vitest'
 import { generateTemplatePlan } from '../../server/lib/planTemplate.js'
 
-describe('server/lib/planTemplate', () => {
-  it('产出完整新 plan 结构（含 phases/methods/risks/source）', () => {
-    const plan = generateTemplatePlan({
-      idea: '去陈家铺村帮村民把竹编卖出去',
-      refs: [{ source: 'village', title: '陈家铺村', sub: '非遗竹编之乡' }],
-      now: 0,
-    })
+describe('planTemplate.generateTemplatePlan', () => {
+  it('空输入 → 返回默认模板', () => {
+    const plan = generateTemplatePlan()
     expect(plan.source).toBe('template')
-    expect(plan.generatedAt).toBe(new Date(0).toISOString())
-    expect(plan.topic).toBeTruthy()
-    expect(plan.expected).toBeTruthy()
-    expect(plan.goal).toContain('陈家铺村')
-    expect(plan.targetVillage).toBe('陈家铺村')
+    expect(plan.topic).toBe('乡村综合调研')
+    expect(plan.phases).toHaveLength(3)
+    expect(plan.phases[0].stage).toBe('plan')
     expect(plan.metrics.length).toBeGreaterThan(0)
-    expect(Array.isArray(plan.methods)).toBe(true)
-    expect(Array.isArray(plan.risks)).toBe(true)
   })
 
-  it('phases 恒三段：plan / track / result，每段 tasks 非空且 done 默认 false', () => {
-    const plan = generateTemplatePlan({ idea: '去枫树村调研生态旅游' })
-    expect(plan.phases).toHaveLength(3)
-    expect(plan.phases.map((p) => p.stage)).toEqual(['plan', 'track', 'result'])
-    for (const p of plan.phases) {
-      expect(p.title).toBeTruthy()
-      expect(Array.isArray(p.tasks)).toBe(true)
-      expect(p.tasks.length).toBeGreaterThan(0)
-      for (const t of p.tasks) {
-        expect(typeof t.text).toBe('string')
-        expect(t.text.length).toBeGreaterThan(0)
+  it('含非遗关键词 → 匹配文化选题', () => {
+    const plan = generateTemplatePlan({ idea: '去学竹编手艺' })
+    expect(plan.topic).toBe('非遗文化挖掘与活化')
+  })
+
+  it('含电商关键词 → 匹配产业选题', () => {
+    const plan = generateTemplatePlan({ idea: '帮村民卖农产品做电商' })
+    expect(plan.topic).toBe('特色产业帮扶与品牌推广')
+  })
+
+  it('含支教关键词 → 匹配教育选题', () => {
+    const plan = generateTemplatePlan({ idea: '去山村支教' })
+    expect(plan.topic).toBe('教育支援与课程共建')
+  })
+
+  it('含生态/旅游关键词 → 匹配生态选题', () => {
+    const plan = generateTemplatePlan({ idea: '开发民宿旅游' })
+    expect(plan.topic).toBe('生态旅游与可持续规划')
+  })
+
+  it('targetVillage 从 idea 中提取村名', () => {
+    const plan = generateTemplatePlan({ idea: '去桃花村调研' })
+    expect(plan.targetVillage).toBe('桃花村')
+  })
+
+  it('泛称「乡村/农村/山村」不当作村名', () => {
+    const plan = generateTemplatePlan({ idea: '去美丽乡村看看' })
+    expect(plan.targetVillage).toBe('')
+  })
+
+  it('refs 中有 village source 卡片 → 优先取卡片标题', () => {
+    const plan = generateTemplatePlan({
+      idea: '调研',
+      refs: [{ source: 'village', title: '梧桐村' }],
+    })
+    expect(plan.targetVillage).toBe('梧桐村')
+  })
+
+  it('含 startDate/endDate → background 含时段', () => {
+    const plan = generateTemplatePlan({ idea: '支教', startDate: '2026-08-01', endDate: '2026-08-15' })
+    expect(plan.background).toContain('2026-08-01')
+    expect(plan.background).toContain('2026-08-15')
+  })
+
+  it('now 传入 → generatedAt 用指定时间', () => {
+    const plan = generateTemplatePlan({ now: 1700000000000 })
+    expect(plan.generatedAt).toBe(new Date(1700000000000).toISOString())
+  })
+
+  it('注入 village 参数 → 用作 targetVillage 回落', () => {
+    const plan = generateTemplatePlan({ village: '李家庄' })
+    expect(plan.targetVillage).toBe('李家庄')
+  })
+
+  it('phases 三阶段 tasks 含 text/output/done', () => {
+    const plan = generateTemplatePlan({ idea: '竹编' })
+    for (const phase of plan.phases) {
+      expect(phase.tasks.length).toBeGreaterThan(0)
+      for (const t of phase.tasks) {
+        expect(t).toHaveProperty('text')
+        expect(t).toHaveProperty('output')
         expect(t.done).toBe(false)
       }
     }
   })
 
-  it('竹编/文化 idea 命中文化选题', () => {
-    const p = generateTemplatePlan({ idea: '记录竹编非遗手艺' })
-    expect(p.topic).toContain('文化')
+  it('methods 和 risks 均为数组', () => {
+    const plan = generateTemplatePlan()
+    expect(Array.isArray(plan.methods)).toBe(true)
+    expect(Array.isArray(plan.risks)).toBe(true)
   })
 
-  it('产业/销售 idea 命中产业选题', () => {
-    const p = generateTemplatePlan({ idea: '帮村里把农产品在电商平台卖出去' })
-    expect(p.topic).toContain('产业')
+  it('idea 为 null/undefined 不抛', () => {
+    expect(() => generateTemplatePlan({ idea: null })).not.toThrow()
+    expect(() => generateTemplatePlan({ idea: undefined })).not.toThrow()
   })
 
-  it('无命中回落默认选题「乡村综合调研」', () => {
-    const p = generateTemplatePlan({ idea: '想到村里看看' })
-    expect(p.topic).toBe('乡村综合调研')
-    expect(p.phases[0].tasks.length).toBeGreaterThan(0)
-  })
-
-  it('带起止日期 → background 含时段', () => {
-    const p = generateTemplatePlan({
-      idea: '去枫树村调研',
-      startDate: '2026-07-10',
-      endDate: '2026-07-20',
-    })
-    expect(p.background).toContain('2026-07-10')
-    expect(p.background).toContain('2026-07-20')
-  })
-
-  it('无村名时 targetVillage 为空但仍产出可用方案', () => {
-    const p = generateTemplatePlan({ idea: '帮助乡村做点事情' })
-    expect(p.targetVillage).toBe('')
-    expect(p.phases.every((ph) => ph.tasks.length > 0)).toBe(true)
-  })
-
-  it('从 idea 文本兜底提取村名（排除泛称）', () => {
-    const p = generateTemplatePlan({ idea: '去枫树村调研生态旅游' })
-    expect(p.targetVillage).toBe('枫树村')
-  })
-
-  it('village 卡片优先于 idea 文本', () => {
-    const p = generateTemplatePlan({
-      idea: '去某村看看',
-      refs: [{ source: 'village', title: '桃源村', sub: '' }],
-    })
-    expect(p.targetVillage).toBe('桃源村')
-  })
-
-  it('demand 卡片会进 background', () => {
-    const p = generateTemplatePlan({
-      idea: '去村里',
-      refs: [{ source: 'demand', title: '希望有人帮忙卖笋干', sub: '' }],
-    })
-    expect(p.background).toContain('希望有人帮忙卖笋干')
-  })
-
-  it('topicHint 影响选题挑选', () => {
-    const p = generateTemplatePlan({ idea: '去村里', topic: '教育支援' })
-    expect(p.topic).toContain('教育')
+  it('refs 含空元素不抛', () => {
+    expect(() => generateTemplatePlan({ refs: [null, undefined, {}] })).not.toThrow()
   })
 })

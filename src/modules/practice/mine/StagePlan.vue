@@ -262,7 +262,7 @@ function clonePhase(ph) {
 async function onSearch() {
   const idea = ideaInput.value.trim()
   const sources = await getRetrievalSources()
-  cards.value = retrieve(idea, sources, {
+  cards.value = await retrieve(idea, sources, {
     topic: props.dossier.plan?.topic,
     village: props.dossier.village,
   })

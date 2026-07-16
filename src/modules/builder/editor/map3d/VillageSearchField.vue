@@ -65,7 +65,7 @@
 
 <script setup>
 import { ref, watch, onUnmounted } from 'vue'
-import { searchVillages, normalizeRegion, PROVINCE_MAP } from './tianditu.js'
+import { searchVillages, normalizeRegion, PROVINCE_MAP } from './amapPoi.js'
 
 const props = defineProps({
   modelValue: {

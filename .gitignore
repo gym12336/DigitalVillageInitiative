@@ -12,3 +12,7 @@ server/data/
 server/uploads/
 
 coverage/
+
+# 个人材料（不入库）
+Sprint1_AI_Challenge_Report.docx
+代码讲解.md

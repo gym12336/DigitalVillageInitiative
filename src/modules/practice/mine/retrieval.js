@@ -1,4 +1,4 @@
-import { apiSearchWeb } from './api.js'
+import { apiSearchWeb, apiExtractKeywords } from './api.js'
 
 // 懂平台检索：输入 idea + 四类站内数据源，输出统一可跳转卡片数组。
 // 规则版实现，为将来接真实 LLM 预留同样的输入输出契约（换实现不换调用方）。
@@ -48,6 +48,20 @@ export function extractKeywords(idea) {
   return out
 }
 
+/**
+ * AI 关键词提取（异步）。成功返回语义关键词；失败/无 key 时静默回落 n-gram。
+ * 保留 extractKeywords 导出供 planGen.js 同步兜底使用。
+ */
+export async function extractKeywordsAI(idea) {
+  try {
+    const data = await apiExtractKeywords({ idea })
+    if (data.keywords?.length) return data.keywords
+  } catch {
+    /* 静默回落 */
+  }
+  return extractKeywords(idea)
+}
+
 // 统计 keywords 在文本中的命中数（子串包含即计一次）。
 function hitCount(text, keywords) {
   const hay = String(text || '').toLowerCase()
@@ -85,8 +99,8 @@ function villageNameHit(name, keywords, ideaText, targetVillage = '') {
  * 统一检索。sources: { villages, results, demands, guide }。
  * 每类按 score 降序取 top（默认 4）。返回卡片 { source, id, title, sub, path, score }。
  */
-export function retrieve(idea, sources = {}, { perSource = 4, topic = '', village = '' } = {}) {
-  const keywords = [...new Set([...extractKeywords(idea), ...extractKeywords(topic)])]
+export async function retrieve(idea, sources = {}, { perSource = 4, topic = '', village = '' } = {}) {
+  const keywords = [...new Set([...(await extractKeywordsAI(idea)), ...(await extractKeywordsAI(topic))])]
   if (!keywords.length) return []
 
   const { villages = [], results = [], demands = [], guide = {} } = sources

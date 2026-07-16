@@ -11,14 +11,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        cesiumScene: fileURLToPath(new URL('./src/modules/builder/editor/map3d/cesiumScene.js', import.meta.url)),
-      },
-      output: {
-        entryFileNames: (chunkInfo) => {
-          return chunkInfo.name === 'cesiumScene'
-            ? 'assets/cesiumScene.js'
-            : 'assets/[name].[hash].js'
-        },
       },
     },
   },

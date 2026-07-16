@@ -104,4 +104,31 @@ describe('zipImportService.importZip', () => {
     const jszip = { loadAsync: vi.fn(async () => { throw new Error('bad') }) }
     await expect(importZip(Buffer.from('zip'), baseArgs(jszip))).rejects.toMatchObject({ status: 400 })
   })
+
+  it('解压总大小超限 → 抛 413', async () => {
+    const orig = ZIP_LIMITS.maxTotalUncompressed
+    ZIP_LIMITS.maxTotalUncompressed = 10 // 极低限额，容易触发
+    try {
+      // 两个 100 字节的文件 → 200 字节 > 10
+      const jszip = fakeZip([
+        { path: 'a.txt', content: 'a'.repeat(100) },
+        { path: 'b.txt', content: 'b'.repeat(100) },
+      ])
+      await expect(importZip(Buffer.from('zip'), baseArgs(jszip))).rejects.toMatchObject({ status: 413 })
+    } finally {
+      ZIP_LIMITS.maxTotalUncompressed = orig
+    }
+  })
+
+  it('文本抽取失败 → 材料仍入清单，不抛', async () => {
+    const jszip = fakeZip([{ path: 'note.txt', content: 'text' }])
+    const args = baseArgs(jszip, {
+      extractTextImpl: async () => { throw new Error('parse fail') },
+    })
+    const r = await importZip(Buffer.from('zip'), args)
+    expect(r.imported).toBe(1)
+    expect(r.materials).toHaveLength(1)
+    // 抽取失败，草稿为空
+    expect(r.drafts.people).toHaveLength(0)
+  })
 })

@@ -7,6 +7,18 @@ import {
   apiCreateDossier,
   apiGeneratePlan,
   apiSearchWeb,
+  apiRegister,
+  apiMe,
+  apiListTeams,
+  apiCreateTeam,
+  apiJoinTeam,
+  apiGetTeam,
+  apiTeamMembers,
+  apiLeaveTeam,
+  apiGetDossier,
+  apiUpdateDossier,
+  apiDeleteDossier,
+  apiImportDossiers,
 } from '@/modules/practice/mine/api.js'
 
 // 每例给一个可控的 fetch mock。
@@ -151,5 +163,144 @@ describe('apiSearchWeb', () => {
     const data = await apiSearchWeb({ village: '陈家铺村' })
     expect(data.results).toEqual([])
     expect(data.overview).toBeNull()
+  })
+})
+
+// —— 覆盖未测的 auth / team / dossier 包装函数 ——
+
+describe('apiRegister / apiMe / apiLogin', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, status: 200,
+      text: async () => JSON.stringify({ user: { id: 1 } }),
+    }))
+  })
+
+  it('apiRegister POST /api/auth/register', async () => {
+    await apiRegister({ username: 'new', password: 'pw', nickname: 'N' })
+    const [url, opts] = fetch.mock.calls[fetch.mock.calls.length - 1]
+    expect(url).toBe('/api/auth/register')
+    expect(opts.method).toBe('POST')
+    expect(JSON.parse(opts.body)).toEqual({ username: 'new', password: 'pw', nickname: 'N' })
+  })
+
+  it('apiMe GET /api/auth/me', async () => {
+    await apiMe()
+    const [url, opts] = fetch.mock.calls[fetch.mock.calls.length - 1]
+    expect(url).toBe('/api/auth/me')
+    expect(opts.method || 'GET').toBe('GET')
+  })
+})
+
+describe('apiListTeams / apiCreateTeam / apiJoinTeam / apiGetTeam / apiTeamMembers / apiLeaveTeam', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('apiListTeams GET /api/teams，解包 teams 数组', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ teams: [{ id: 't1' }] }) })
+    const teams = await apiListTeams()
+    expect(teams).toEqual([{ id: 't1' }])
+    expect(fetch.mock.calls[0][0]).toBe('/api/teams')
+  })
+
+  it('apiCreateTeam POST /api/teams，解包 team', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 201, text: async () => JSON.stringify({ team: { id: 't1', name: 'A队', inviteCode: 'ABC' } }) })
+    const team = await apiCreateTeam('A队')
+    expect(team.id).toBe('t1')
+    const [, opts] = fetch.mock.calls[0]
+    expect(opts.method).toBe('POST')
+    expect(JSON.parse(opts.body)).toEqual({ name: 'A队' })
+  })
+
+  it('apiJoinTeam POST /api/teams/join，解包 team', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ team: { id: 't2', name: 'B队' } }) })
+    const team = await apiJoinTeam('XYZ')
+    expect(team.id).toBe('t2')
+    const [url, opts] = fetch.mock.calls[0]
+    expect(url).toBe('/api/teams/join')
+    expect(JSON.parse(opts.body)).toEqual({ inviteCode: 'XYZ' })
+  })
+
+  it('apiGetTeam GET /api/teams/:id，解包 team', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ team: { id: 't3' } }) })
+    const team = await apiGetTeam('t3')
+    expect(team.id).toBe('t3')
+    expect(fetch.mock.calls[0][0]).toContain('/api/teams/t3')
+  })
+
+  it('apiTeamMembers GET /api/teams/:id/members，解包 members 数组', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ members: [{ id: 1 }] }) })
+    const members = await apiTeamMembers('t1')
+    expect(members).toEqual([{ id: 1 }])
+    expect(fetch.mock.calls[0][0]).toContain('/members')
+  })
+
+  it('apiLeaveTeam DELETE /api/teams/:id/leave', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => '' })
+    await apiLeaveTeam('t1')
+    const [url, opts] = fetch.mock.calls[0]
+    expect(url).toContain('/leave')
+    expect(opts.method).toBe('DELETE')
+  })
+})
+
+describe('apiGetDossier / apiUpdateDossier / apiDeleteDossier / apiImportDossiers', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('apiGetDossier GET /api/dossiers/:id，解包 dossier', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ dossier: { id: 'd1' } }) })
+    const d = await apiGetDossier('d1')
+    expect(d.id).toBe('d1')
+    expect(fetch.mock.calls[0][0]).toContain('/api/dossiers/d1')
+  })
+
+  it('apiUpdateDossier PUT /api/dossiers/:id，解包 dossier', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ dossier: { id: 'd2', title: 'T' } }) })
+    const d = await apiUpdateDossier('d2', { title: 'T' })
+    expect(d.title).toBe('T')
+    const [url, opts] = fetch.mock.calls[0]
+    expect(url).toContain('/api/dossiers/d2')
+    expect(opts.method).toBe('PUT')
+  })
+
+  it('apiDeleteDossier DELETE /api/dossiers/:id', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => '' })
+    await apiDeleteDossier('d3')
+    const [url, opts] = fetch.mock.calls[0]
+    expect(url).toContain('/api/dossiers/d3')
+    expect(opts.method).toBe('DELETE')
+  })
+
+  it('apiImportDossiers POST /api/dossiers/import，带 teamId 和 dossiers', async () => {
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ imported: 3 }) })
+    await apiImportDossiers('t1', [{ id: 'a' }, { id: 'b' }, { id: 'c' }])
+    const [url, opts] = fetch.mock.calls[0]
+    expect(url).toBe('/api/dossiers/import')
+    expect(opts.method).toBe('POST')
+    expect(JSON.parse(opts.body)).toEqual({ teamId: 't1', dossiers: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] })
+  })
+})
+
+// —— 请求非 JSON 响应体 ——
+describe('request 解析容错', () => {
+  it('204 或空体 → 返回 null 不抛', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, status: 204,
+      text: async () => '',
+    }))
+    const result = await apiMe()
+    expect(result).toBeNull()
+  })
+
+  it('JSON 解析失败 → 返回 null', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, status: 200,
+      text: async () => 'not json',
+    }))
+    const result = await apiMe()
+    expect(result).toBeNull()
   })
 })
