@@ -73,13 +73,22 @@ export const EXTRACT_SYSTEM = `你是一个结构化数据提取助手。根据�
 - **radar**（雷达图）: "label,维度1,维度2,维度3,维度4,维度5" — 对比对象,5个维度的得分或数值（0-100）
 - **sankey**（桑基图）: "source,target,value" — 来源,去向,流量值（资金/资源流向）
 
-每种图表只输出对应格式的数据：
+每种图表类型输出的 dataOptions 字段不同，必须严格按对应格式输出：
+
+- bar / pie / line: { "label": "类别名", "value": "数值", "_source": "来源文件名" }
+- stacked-bar: { "label": "类别名", "values": ["系列1值", "系列2值", "系列3值"], "_source": "来源文件名" }
+- dumbbell: { "label": "指标名", "start": "起始值", "end": "结束值", "_source": "来源文件名" }
+- trend-badge: { "label": "指标名", "value": "当前值", "change": "变化幅度", "_source": "来源文件名" }
+- radar: { "label": "对象名", "values": ["维度1值", "维度2值", "维度3值", "维度4值", "维度5值"], "_source": "来源文件名" }
+- sankey: { "source": "来源节点", "target": "去向节点", "value": "流量值", "_source": "来源文件名" }
+
+完整输出格式：
 {
   "extracted": {
     "suggestedTitle": "图表标题",
-    "suggestedType": "用户指定的图表类型",
+    "suggestedType": "bar",
     "dataOptions": [
-      { "label": "...", "value": "...", "_source": "来源文件名" }
+      // 各图表类型对应的字段，见上方
     ]
   }
 }
