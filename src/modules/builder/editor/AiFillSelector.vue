@@ -9,7 +9,7 @@
 
       <!-- Loading -->
       <div v-if="loading || generating" class="aif-body aif-loading">
-        {{ componentType === 'text' ? '正在生成文本方案...' : '正在从档案材料中提取数据...' }}
+        {{ componentType === 'text' ? '正在生成文本方案...' : componentType === 'map-3d' ? '正在搜索地点事件...' : '正在从档案材料中提取数据...' }}
       </div>
 
       <!-- Error -->
@@ -38,6 +38,38 @@
           @click="onGenerateChart"
         >
           ✨ 生成
+        </button>
+      </div>
+
+      <!-- Timeline: empty (no data yet — show search UI) -->
+      <div v-else-if="componentType === 'timeline' && !items.length && !generating" class="aif-body">
+        <div class="aif-field">
+          <label>描述你想要搜索的时间范围或事件类型（可选）</label>
+          <textarea
+            v-model="intent"
+            class="aif-intent-input"
+            rows="3"
+            placeholder="例如：近三年产业发展事件、基础设施建设节点"
+          ></textarea>
+        </div>
+        <button class="aif-generate-btn" @click="onSearchTimeline">
+          ✨ 搜索
+        </button>
+      </div>
+
+      <!-- Map-3D: empty (no data yet — show search UI) -->
+      <div v-else-if="componentType === 'map-3d' && !items.length && !generating" class="aif-body">
+        <div class="aif-field">
+          <label>描述你想要搜索的地点或事件类型（可选）</label>
+          <textarea
+            v-model="intent"
+            class="aif-intent-input"
+            rows="3"
+            placeholder="例如：各村产业项目、基础设施建设地点"
+          ></textarea>
+        </div>
+        <button class="aif-generate-btn" @click="onSearchMap3d">
+          🔍 搜索
         </button>
       </div>
 
@@ -96,6 +128,57 @@
           </button>
         </template>
 
+        <!-- Timeline: has results -->
+        <div v-else-if="componentType === 'timeline'" class="aif-body">
+          <div class="aif-field">
+            <label>选择要填入的事件</label>
+          </div>
+          <div v-for="(item, i) in items" :key="i" class="aif-item">
+            <label class="aif-check">
+              <input type="checkbox" v-model="item._checked" />
+              <span class="aif-label">{{ item.date }}</span>
+              <span class="aif-value">{{ item.title }}</span>
+            </label>
+            <div class="aif-item-desc">{{ item.description }}</div>
+            <button
+              v-if="resolveMaterialUrl(item._source)"
+              class="aif-view-source-btn"
+              @click="openMaterial(item._source)"
+            >📄 查看</button>
+          </div>
+          <button
+            class="aif-generate-btn aif-generate-btn--outline"
+            @click="onSearchTimeline"
+            :disabled="generating"
+          >
+            {{ generating ? '⏳ 重新搜索...' : '🔄 重新搜索' }}
+          </button>
+        </div>
+
+        <!-- Map-3D: has results -->
+        <div v-else-if="componentType === 'map-3d'" class="aif-body">
+          <div class="aif-field">
+            <label>📍 搜到 {{ items.length }} 个地点事件</label>
+          </div>
+          <div v-for="(item, i) in items" :key="i" class="aif-item aif-item--map3d">
+            <div class="aif-map3d-location">📍 {{ item.locationName }}</div>
+            <div class="aif-map3d-title">{{ item.eventTitle }}</div>
+            <div class="aif-item-desc">{{ item.description }}</div>
+            <button
+              v-if="resolveMaterialUrl(item._source)"
+              class="aif-view-source-btn"
+              @click="openMaterial(item._source)"
+            >📄 查看</button>
+          </div>
+          <button
+            class="aif-generate-btn aif-generate-btn--outline"
+            @click="onSearchMap3d"
+            :disabled="generating"
+          >
+            {{ generating ? '⏳ 重新搜索...' : '🔄 重新搜索' }}
+          </button>
+        </div>
+
         <template v-else-if="componentType === 'text'">
           <!-- Intent input area -->
           <div class="aif-field">
@@ -133,9 +216,22 @@
       </div>
 
       <!-- Footer -->
-      <div v-if="!loading" class="aif-footer">
+      <div v-if="!loading && componentType !== 'map-3d'" class="aif-footer">
         <button class="aif-btn aif-btn--cancel" @click="$emit('close')">取消</button>
-        <button class="aif-btn aif-btn--apply" :disabled="checkedCount === 0" @click="onApply">
+        <button
+          v-if="componentType === 'timeline'"
+          class="aif-btn aif-btn--apply"
+          :disabled="checkedCount === 0"
+          @click="onApplyTimeline"
+        >
+          填入 {{ checkedCount }} 项
+        </button>
+        <button
+          v-else-if="componentType !== 'map-3d'"
+          class="aif-btn aif-btn--apply"
+          :disabled="checkedCount === 0"
+          @click="onApply"
+        >
           {{ isSankey ? '填入全部 ' + checkedCount + ' 条' : '填入 ' + checkedCount + ' 项' }}
         </button>
       </div>
@@ -145,7 +241,7 @@
 
 <script setup>
 import { ref, watch, computed } from 'vue'
-import { extractForComponent, generateText } from '../services/aiDataPipeline.js'
+import { extractForComponent, generateText, clearMap3dCache } from '../services/aiDataPipeline.js'
 
 const CHART_TYPE_LABELS = {
   bar: '柱状图', pie: '饼图', line: '折线图', 'stacked-bar': '堆叠柱状图',
@@ -220,9 +316,22 @@ const props = defineProps({
   componentType: { type: String, required: true },
   visible: { type: Boolean, default: false },
   chartType: { type: String, default: 'bar' },  // 从 PropertyPanel 传入
+  materials: { type: Array, default: () => [] },  // 新增：用于解析 _source → URL
 })
 
 const emit = defineEmits(['close', 'apply'])
+
+function resolveMaterialUrl(sourceName) {
+  if (!sourceName) return null
+  const materials = props.materials || []
+  const found = materials.find(m => m.name === sourceName)
+  return found?.url || null
+}
+
+function openMaterial(sourceName) {
+  const url = resolveMaterialUrl(sourceName)
+  if (url) window.open(url, '_blank')
+}
 
 const loading = ref(false)
 const generating = ref(false)
@@ -239,7 +348,9 @@ const checkedCount = computed(() => {
   if (props.componentType === 'text') {
     return selectedIndex.value >= 0 ? 1 : 0
   }
+  if (props.componentType === 'map-3d') return 0  // map-3d 无勾选
   if (isSankey.value) return items.value.length  // sankey 自动计为全选
+  // chart / timeline：勾选的项数
   return items.value.filter(item => item._checked).length
 })
 
@@ -257,8 +368,77 @@ watch(() => props.visible, (v) => {
   seriesNames.value = []
   suggestedTitle.value = ''
   suggestedType.value = props.chartType || 'bar'
-  // chart 和 text 都等用户输入意图/点生成
+
+  // map-3d：打开时尝试从缓存恢复
+  if (props.componentType === 'map-3d') {
+    loadCachedMap3dResults()
+  }
 })
+
+// map-3d 缓存：打开弹窗时从缓存加载
+async function loadCachedMap3dResults() {
+  try {
+    const cached = await extractForComponent(props.dossierId, 'map-3d')
+    if (cached && cached.source === 'ai' && cached.extracted?.locationEvents?.length) {
+      items.value = cached.extracted.locationEvents.map(d => ({ ...d }))
+    }
+  } catch (e) {
+    // 缓存未命中，不做任何事，用户需手动搜索
+  }
+}
+
+async function onSearchMap3d() {
+  generating.value = true
+  error.value = ''
+  items.value = []
+
+  // 清除旧缓存后重新请求
+  clearMap3dCache(props.dossierId)
+
+  try {
+    const result = await extractForComponent(props.dossierId, 'map-3d', {
+      intent: intent.value.trim() || undefined,
+    })
+    if (result.source === 'error') {
+      error.value = result.error || 'AI 搜索失败，请稍后重试'
+      return
+    }
+    if (result.source === 'empty' || !result.extracted?.locationEvents?.length) {
+      error.value = '未找到匹配的地点事件，请检查材料或调整搜索描述'
+      return
+    }
+    items.value = result.extracted.locationEvents.map(d => ({ ...d }))
+  } catch (e) {
+    error.value = e?.message || '网络错误'
+  } finally {
+    generating.value = false
+  }
+}
+
+async function onSearchTimeline() {
+  generating.value = true
+  error.value = ''
+  items.value = []
+
+  try {
+    const result = await extractForComponent(props.dossierId, 'timeline', {
+      intent: intent.value.trim() || undefined,
+    })
+    if (result.source === 'error') {
+      error.value = result.error || 'AI 提取失败，请稍后重试'
+      return
+    }
+    if (result.source === 'empty' || !result.extracted?.events?.length) {
+      error.value = '未找到匹配的时间事件，请检查材料或调整搜索描述'
+      return
+    }
+    items.value = result.extracted.events.map(d => ({ ...d, _checked: true }))
+  } catch (e) {
+    error.value = e?.message || '网络错误'
+  } finally {
+    generating.value = false
+  }
+}
 
 async function onGenerateChart() {
   generating.value = true
@@ -334,6 +514,21 @@ function onApply() {
     if (selectedIndex.value < 0 || !items.value[selectedIndex.value]) return
     emit('apply', { text: items.value[selectedIndex.value].text })
   }
+}
+
+function onApplyTimeline() {
+  const checked = items.value.filter(d => d._checked)
+  if (!checked.length) return
+  emit('apply', {
+    events: checked.map(d => ({
+      date: d.date,
+      title: d.title,
+      description: d.description,
+      child: null,
+      popupWidth: 280,
+      popupHeight: 200,
+    })),
+  })
 }
 </script>
 
@@ -448,4 +643,24 @@ function onApply() {
 .aif-sankey-target { color: #16a34a; }
 .aif-sankey-arrow { color: #8ea3b2; font-size: 0.7rem; }
 .aif-sankey-value { margin-left: auto; color: #333; font-weight: 600; }
+.aif-item-desc {
+  font-size: 0.75rem; color: #687b8b; margin-top: 0.2rem; margin-left: 1.6rem;
+  line-height: 1.4;
+}
+.aif-view-source-btn {
+  border: none; background: transparent; color: #2c7da0;
+  font-size: 0.72rem; cursor: pointer; margin-left: 1.6rem; margin-top: 0.15rem;
+  padding: 0; text-decoration: underline;
+}
+.aif-view-source-btn:hover { color: #245a73; }
+.aif-item--map3d {
+  padding: 0.6rem; border-radius: 8px; background: #f8fafb;
+  margin-bottom: 0.5rem; border: 1px solid #eef2f6;
+}
+.aif-map3d-location {
+  font-size: 0.78rem; font-weight: 600; color: #333;
+}
+.aif-map3d-title {
+  font-size: 0.82rem; font-weight: 500; color: #2c7da0; margin-top: 0.15rem;
+}
 </style>
