@@ -175,15 +175,62 @@ line 完整输出：
 
 行数和顺序必须与输入完全一致。
 
+### timeline（时间轴）
+从材料中搜索带有时间节点的事件。每个事件必须包含时间标识、标题和简要描述。
+
+输出格式：
+{
+  "extracted": {
+    "events": [
+      {
+        "date": "时间标识",
+        "title": "事件标题（4-12字）",
+        "description": "简要描述（20-60字）",
+        "_source": "来源文件名"
+      }
+    ]
+  }
+}
+
+规则：
+- date 可以是具体年份（"2020年"）、年月（"2020年3月"）、季节（"2020年春"）或时期（"脱贫攻坚期间"）
+- 只提取材料中明确提及的时间事件，不编造
+- 事件按时间从早到晚排列
+- 没有时间信息的事件不提取
+
+### map-3d（3D 地图）
+从材料中搜索与具体地点相关的事件，用于在地图上标注。
+
+输出格式：
+{
+  "extracted": {
+    "locationEvents": [
+      {
+        "locationName": "地点名称",
+        "eventTitle": "事件标题（4-12字）",
+        "description": "简要描述（20-60字）",
+        "_source": "来源文件名"
+      }
+    ]
+  }
+}
+
+规则：
+- locationName 是事件发生的地点，尽可能精确（如"王家村茶叶加工厂"而不只是"王家村"）
+- 只提取材料中明确提及地点的事件
+- 同一地点多个事件分别列出
+
 ## 规则
 - 只提取材料中实际存在的数据，不编造
 - 数值保留原始精度
 - _source 字段记录数据来源文件名
 - 如果材料中没有对应类型的数据，返回空数组
-- 对于 datatable：必须先理解列名语义再按行标识匹配，搜不到的数据填空串`;
+- 对于 datatable：必须先理解列名语义再按行标识匹配，搜不到的数据填空串
+- 对于 timeline：只提取材料中明确提及时间的事件，按时间排序
+- 对于 map-3d：只提取材料中明确提及地点的事件，包含尽可能精确的地点名称`;
 
 /**
- * @param {'chart'|'text'} componentType
+ * @param {'chart'|'text'|'timeline'|'map-3d'} componentType
  * @param {Array<{name:string, rawText:string}>} materials
  * @param {'bar'|'pie'|'line'|'stacked-bar'|'dumbbell'|'trend-badge'|'radar'|'sankey'} [chartType]
  * @param {string} [intent] - 可选的用户意图描述
