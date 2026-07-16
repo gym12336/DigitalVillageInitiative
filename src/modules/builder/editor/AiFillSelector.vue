@@ -79,8 +79,8 @@
               <label>选择一个文本方案</label>
             </div>
             <div v-for="(item, i) in items" :key="i" class="aif-item aif-item--text">
-              <label class="aif-check aif-check--text" :class="{ 'aif-check--selected': item._checked }">
-                <input type="radio" :value="i" v-model="selectedIndex" @change="onRadioChange(i)" />
+              <label class="aif-check aif-check--text" :class="{ 'aif-check--selected': selectedIndex === i }">
+                <input type="radio" :value="i" v-model="selectedIndex" />
                 <span class="aif-opt-num">{{ i + 1 }}</span>
                 <span class="aif-text-preview">{{ item.text }}</span>
               </label>
@@ -191,15 +191,6 @@ async function onGenerate() {
     error.value = e?.message || '网络错误'
   } finally {
     generating.value = false
-  }
-}
-
-function onRadioChange(i) {
-  // 点击同一项取消选中
-  if (selectedIndex.value === i) {
-    selectedIndex.value = -1
-  } else {
-    selectedIndex.value = i
   }
 }
 
