@@ -1575,7 +1575,8 @@ function onAiFillApply(data) {
       if (!Array.isArray(comp.value.props.events)) {
         comp.value.props.events = []
       }
-      comp.value.props.events.push(...data.events)
+      const sanitized = data.events.map(ev => ({ ...ev, child: null, popupWidth: ev.popupWidth || 280, popupHeight: ev.popupHeight || 200 }))
+      comp.value.props.events.push(...sanitized)
     }
   }
   pushHistory()
