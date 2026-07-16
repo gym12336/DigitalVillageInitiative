@@ -52,14 +52,37 @@
         </template>
 
         <template v-else-if="componentType === 'text'">
+          <!-- Intent input area -->
           <div class="aif-field">
-            <label>选择文本内容</label>
+            <label>描述你想要的文本内容</label>
+            <textarea
+              v-model="intent"
+              class="aif-intent-input"
+              rows="3"
+              placeholder="例如：介绍王家村茶产业的发展历程和成果"
+              :disabled="generating"
+            ></textarea>
           </div>
-          <div v-for="(item, i) in items" :key="i" class="aif-item aif-item--text">
-            <label class="aif-check aif-check--text">
-              <input type="checkbox" v-model="item._checked" />
-              <span class="aif-text-preview">{{ item.text }}</span>
-            </label>
+          <button
+            class="aif-generate-btn"
+            :disabled="!intent.trim() || generating"
+            @click="onGenerate"
+          >
+            {{ generating ? '⏳ 生成中...' : '✨ 生成' }}
+          </button>
+
+          <!-- Generated options -->
+          <div v-if="items.length" class="aif-options-section">
+            <div class="aif-field">
+              <label>选择一个文本方案</label>
+            </div>
+            <div v-for="(item, i) in items" :key="i" class="aif-item aif-item--text">
+              <label class="aif-check aif-check--text" :class="{ 'aif-check--selected': item._checked }">
+                <input type="radio" :value="i" v-model="selectedIndex" @change="onRadioChange(i)" />
+                <span class="aif-opt-num">{{ i + 1 }}</span>
+                <span class="aif-text-preview">{{ item.text }}</span>
+              </label>
+            </div>
           </div>
         </template>
       </div>
@@ -77,7 +100,7 @@
 
 <script setup>
 import { ref, watch, computed } from 'vue'
-import { extractForComponent } from '../services/aiDataPipeline.js'
+import { extractForComponent, generateText } from '../services/aiDataPipeline.js'
 
 const props = defineProps({
   dossierId: { type: String, required: true },
@@ -88,17 +111,34 @@ const props = defineProps({
 const emit = defineEmits(['close', 'apply'])
 
 const loading = ref(false)
+const generating = ref(false)
 const error = ref('')
+const intent = ref('')
 const suggestedTitle = ref('')
 const suggestedType = ref('bar')
 const items = ref([])
+const selectedIndex = ref(-1)
 
 const checkedCount = computed(() => {
+  if (props.componentType === 'text') {
+    return selectedIndex.value >= 0 ? 1 : 0
+  }
   return items.value.filter(item => item._checked).length
 })
 
 watch(() => props.visible, async (v) => {
   if (!v) return
+  intent.value = ''
+  selectedIndex.value = -1
+  // text 模式不自动加载，等用户输入意图
+  if (props.componentType === 'text') {
+    loading.value = false
+    error.value = ''
+    items.value = []
+    return
+  }
+
+  // chart 模式：自动提取
   loading.value = true
   error.value = ''
   items.value = []
@@ -117,20 +157,49 @@ watch(() => props.visible, async (v) => {
     }
 
     const ex = result.extracted
-    if (props.componentType === 'chart') {
-      suggestedTitle.value = ex.suggestedTitle || ''
-      suggestedType.value = ex.suggestedType || 'bar'
-      items.value = (ex.dataOptions || []).map(d => ({ ...d, _checked: true }))
-    } else {
-      // server returns rewrittenOptions as string[]
-      items.value = (ex.rewrittenOptions || []).map(t => ({ text: String(t), _checked: false }))
-    }
+    suggestedTitle.value = ex.suggestedTitle || ''
+    suggestedType.value = ex.suggestedType || 'bar'
+    items.value = (ex.dataOptions || []).map(d => ({ ...d, _checked: true }))
   } catch (e) {
     error.value = e?.message || '网络错误'
   } finally {
     loading.value = false
   }
 })
+
+async function onGenerate() {
+  if (!intent.value.trim() || generating.value) return
+  generating.value = true
+  error.value = ''
+  items.value = []
+  selectedIndex.value = -1
+
+  try {
+    const result = await generateText(props.dossierId, intent.value.trim())
+    if (result.source === 'error') {
+      error.value = result.error || '生成失败，请稍后重试'
+      return
+    }
+    if (!result.options || !result.options.length) {
+      error.value = '未生成文本方案，请调整描述后重试'
+      return
+    }
+    items.value = result.options.map(t => ({ text: t, _checked: false }))
+  } catch (e) {
+    error.value = e?.message || '网络错误'
+  } finally {
+    generating.value = false
+  }
+}
+
+function onRadioChange(i) {
+  // 点击同一项取消选中
+  if (selectedIndex.value === i) {
+    selectedIndex.value = -1
+  } else {
+    selectedIndex.value = i
+  }
+}
 
 function onApply() {
   if (props.componentType === 'chart') {
@@ -154,9 +223,8 @@ function onApply() {
       dataOptions: checked,
     })
   } else {
-    const checked = items.value.filter(t => t._checked)
-    if (!checked.length) return
-    emit('apply', { text: checked[0].text })
+    if (selectedIndex.value < 0 || !items.value[selectedIndex.value]) return
+    emit('apply', { text: items.value[selectedIndex.value].text })
   }
 }
 </script>
@@ -203,7 +271,34 @@ function onApply() {
 .aif-label { font-weight: 500; font-size: 0.82rem; min-width: 60px; }
 .aif-value { font-size: 0.82rem; color: #2c7da0; font-weight: 600; }
 .aif-source { font-size: 0.68rem; color: #a0b4c4; margin-left: auto; }
-.aif-text-preview { font-size: 0.8rem; color: #333; line-height: 1.5; }
+.aif-text-preview { font-size: 0.8rem; color: #333; line-height: 1.5; flex: 1; }
+.aif-intent-input {
+  width: 100%; padding: 0.5rem 0.7rem;
+  border: 1px solid #dde4ea; border-radius: 10px;
+  font-size: 0.82rem; outline: none; resize: vertical;
+  font-family: inherit;
+}
+.aif-intent-input:focus { border-color: #2c7da0; }
+.aif-generate-btn {
+  width: 100%; padding: 0.5rem;
+  border: 1px solid #2c7da0; border-radius: 10px;
+  background: #2c7da0; color: #fff;
+  font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  transition: all 0.15s; margin-bottom: 1rem;
+}
+.aif-generate-btn:hover:not(:disabled) { background: #245a73; }
+.aif-generate-btn:disabled { background: #a0b4c4; border-color: #a0b4c4; cursor: not-allowed; }
+.aif-options-section { border-top: 1px solid #eef2f6; padding-top: 0.8rem; }
+.aif-opt-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #2c7da0; color: #fff; font-size: 0.72rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.aif-check--selected {
+  border-color: #2c7da0;
+  background: rgba(44,125,160,0.04);
+}
 .aif-footer {
   display: flex; gap: 0.6rem; justify-content: flex-end;
   padding: 1rem 1.2rem; border-top: 1px solid #eef2f6;

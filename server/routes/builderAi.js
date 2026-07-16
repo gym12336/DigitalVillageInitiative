@@ -1,7 +1,7 @@
 // 编辑台 AI 路由：材料索引 + 组件深度提取。全部需登录。
 import { Router } from 'express'
 import { makeAuth } from '../middleware/auth.js'
-import { indexMaterial, extractForComponent } from '../services/builderAiService.js'
+import { indexMaterial, extractForComponent, generateText } from '../services/builderAiService.js'
 import * as dossierSvc from '../services/dossierService.js'
 import { httpError } from '../lib/validate.js'
 
@@ -34,6 +34,23 @@ export function makeBuilderAiRouter(db, secret) {
       const materials = dossier?.collected?.materials || []
 
       const result = await extractForComponent(String(componentType), materials)
+      res.json(result)
+    } catch (e) {
+      next(e)
+    }
+  })
+
+  // 根据用户意图 + 档案材料生成 3 个文本方案。body: { dossierId, intent }
+  router.post('/generate-text', async (req, res, next) => {
+    try {
+      const { dossierId, intent } = req.body || {}
+      if (!dossierId) throw httpError(400, '缺少 dossierId')
+      if (!intent || !String(intent).trim()) throw httpError(400, '缺少 intent')
+
+      const dossier = dossierSvc.getForUser(db, req.user, String(dossierId))
+      const materials = dossier?.collected?.materials || []
+
+      const result = await generateText(String(intent).trim(), materials)
       res.json(result)
     } catch (e) {
       next(e)

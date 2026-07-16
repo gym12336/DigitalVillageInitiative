@@ -6,10 +6,12 @@ import { getDefaultBucket } from '../lib/rateLimiter.js'
 import {
   INDEX_SYSTEM, buildIndexUserPrompt,
   EXTRACT_SYSTEM, buildExtractUserPrompt,
+  GENERATE_TEXT_SYSTEM, buildGenerateTextUserPrompt,
 } from './prompts/builderAiPrompt.js'
 
 const INDEX_MAX_TOKENS = 600
 const EXTRACT_MAX_TOKENS = 2000
+const GENERATE_TEXT_MAX_TOKENS = 2000
 
 let _bucket = null
 function bucket() {
@@ -140,5 +142,57 @@ export async function extractForComponent(componentType, materials = [], opts = 
     },
     _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
     source: 'ai',
+  }
+}
+
+// ==================== 意图驱动文本生成 ====================
+
+function emptyGenerateText(source) {
+  return { options: [], _meta: { generatedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: 0 }, source }
+}
+
+/**
+ * 根据用户意图 + 档案材料生成 3 个文本方案。
+ * @param {string} intent - 用户意图描述
+ * @param {Array<{name:string, rawText:string}>} materials
+ * @param {object} [opts]
+ * @param {Function} [opts.chatImpl] - 注入（测试用）
+ * @returns {Promise<{options: string[], _meta: object, source: string}>}
+ */
+export async function generateText(intent, materials = [], opts = {}) {
+  const clean = String(intent || '').trim()
+  if (!clean) return emptyGenerateText('empty')
+
+  const list = Array.isArray(materials) ? materials : []
+  const withText = list.filter(m => {
+    const t = (m.rawText || m.text || '')
+    return String(t).trim()
+  })
+
+  const chatImpl = opts.chatImpl || chatJSON
+
+  let raw
+  try {
+    await bucket().acquire()
+    raw = await chatImpl({
+      system: GENERATE_TEXT_SYSTEM,
+      user: buildGenerateTextUserPrompt(clean, withText),
+      maxTokens: GENERATE_TEXT_MAX_TOKENS,
+    })
+  } catch (e) {
+    console.warn('[builderAi] 文本生成失败：', e?.message || e)
+    return emptyGenerateText('error')
+  }
+
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyGenerateText('error')
+
+  const options = Array.isArray(raw.options)
+    ? raw.options.map(s => String(s || '').trim()).filter(Boolean).slice(0, 3)
+    : []
+
+  return {
+    options,
+    _meta: { generatedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
+    source: options.length ? 'ai' : 'empty',
   }
 }

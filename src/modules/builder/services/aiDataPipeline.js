@@ -50,3 +50,26 @@ export function clearCache() {
 export function hasCache(dossierId, componentType) {
   return _cache.has(cacheKey(dossierId, componentType))
 }
+
+/**
+ * 根据用户意图 + 档案材料生成 3 个文本方案（不缓存，每次都是新的意图）。
+ * @param {string} dossierId
+ * @param {string} intent
+ * @returns {Promise<{options: string[], _meta: object, source: string, error?: string}>}
+ */
+export async function generateText(dossierId, intent) {
+  try {
+    const result = await request('/api/builder-ai/generate-text', {
+      method: 'POST',
+      body: { dossierId, intent },
+    })
+    return result
+  } catch (e) {
+    return {
+      options: [],
+      _meta: { generatedAt: new Date().toISOString(), model: '', sourcesUsed: 0 },
+      source: 'error',
+      error: e?.message || '网络错误',
+    }
+  }
+}

@@ -58,6 +58,37 @@ export const EXTRACT_SYSTEM = `你是一个结构化数据提取助手。根据�
 - _source 字段记录数据来源文件名
 - 如果材料中没有对应类型的数据，返回空数组`;
 
+// —— 意图驱动文本生成 Prompt ——
+
+export const GENERATE_TEXT_SYSTEM = `你是一个乡村实践成果文案撰写助手。用户会描述他们想要什么样的文本内容，你需要根据档案材料中的真实信息，生成 3 个不同风格/角度的文本方案。
+
+输出严格的 JSON 格式，不要输出任何其他内容。
+
+{
+  "options": ["方案1的完整文本", "方案2的完整文本", "方案3的完整文本"]
+}
+
+## 规则
+- 必须基于材料中的真实数据和人名，不编造事实
+- 每个方案 80-200 字，适合放在成果展示页上
+- 3 个方案在风格/角度上要有明显差异（如：数据导向型、故事叙述型、总结提炼型）
+- 如果材料中确实没有与用户意图相关的内容，options 返回空数组`;
+
+export function buildGenerateTextUserPrompt(intent, materials) {
+  const materialTexts = materials
+    .filter(m => m.rawText || m.text)
+    .map(m => `### 文件：${m.name}\n${(m.rawText || m.text || '').slice(0, 4000)}`)
+    .join('\n\n');
+
+  const ctx = materialTexts.trim()
+    ? `\n\n参考材料（基于其中真实信息）：\n\n${materialTexts}`
+    : '';
+
+  return `用户意图：${intent}${ctx}`;
+}
+
+// —— 深度提取 Prompt ——
+
 export function buildExtractUserPrompt(componentType, materials) {
   const materialTexts = materials
     .filter(m => m.rawText)
