@@ -423,6 +423,9 @@
           <label>标题</label>
           <input type="text" v-model="comp.props.title" />
         </div>
+        <button class="pp-ai-fill-btn" :disabled="aiFilling" @click="onAiFillDatatable(comp)">
+          {{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}
+        </button>
         <h4 class="pp-subtitle">
           列定义
           <button class="pp-add" @click="addDatatableColumn(comp)">+ 添加列</button>
@@ -1210,6 +1213,7 @@ import AiPolishPopover from './AiPolishPopover.vue'
 
 // AI fill & polish state
 const showAiFill = ref(false)
+const aiFilling = ref(false)
 const polishContext = ref('')  // '' | 'text组件正文' | '图表标题'
 const polishTarget = ref({ text: '', context: '' })
 
@@ -1552,6 +1556,34 @@ function onAiFillApply(data) {
   showAiFill.value = false
 }
 
+async function onAiFillDatatable(dtComp) {
+  if (aiFilling.value) return
+  aiFilling.value = true
+  try {
+    const { extractForComponent } = await import('../services/aiDataPipeline.js')
+    const result = await extractForComponent(dossierId.value, 'datatable', {
+      columns: dtComp.props.columns,
+      rows: dtComp.props.rows,
+    })
+    if (result.source === 'ai' && result.extracted && Array.isArray(result.extracted.rows)) {
+      result.extracted.rows.forEach((aiRow, i) => {
+        if (i >= dtComp.props.rows.length) return
+        aiRow.forEach((cell, ci) => {
+          if (ci === 0) return
+          const current = (dtComp.props.rows[i][ci] || '').trim()
+          if (!current && cell && String(cell).trim()) {
+            dtComp.props.rows[i][ci] = String(cell).trim()
+          }
+        })
+      })
+    }
+  } catch (e) {
+    console.warn('[datatable AI fill]', e?.message || e)
+  } finally {
+    aiFilling.value = false
+  }
+}
+
 function onPolishSelect(polished) {
   if (!comp.value) return
   if (polishContext.value === 'text组件正文') {
@@ -1870,6 +1902,20 @@ function onPolishSelect(polished) {
 }
 .pp-ai-btn:hover {
   background: #2c7da0; color: #fff;
+}
+.pp-ai-fill-btn {
+  border: 1px solid #2c7da0; border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  background: transparent; color: #2c7da0;
+  font-size: 0.76rem; cursor: pointer; font-weight: 600;
+  transition: all 0.15s;
+  margin-bottom: 0.6rem;
+}
+.pp-ai-fill-btn:hover:not(:disabled) {
+  background: #2c7da0; color: #fff;
+}
+.pp-ai-fill-btn:disabled {
+  opacity: 0.6; cursor: not-allowed;
 }
 .pp-polish-btn {
   border: none; background: transparent; cursor: pointer;

@@ -14,7 +14,7 @@ function cacheKey(dossierId, componentType) {
  * 从档案材料中为指定组件类型提取结构化数据。
  * 结果缓存至会话，同一场编辑只跑一次（仅无 intent 时缓存）。
  * @param {string} dossierId
- * @param {'chart'|'text'} componentType
+ * @param {'chart'|'text'|'datatable'} componentType
  * @param {object} [opts]
  * @param {string} [opts.chartType] - 图表子类型
  * @param {string} [opts.intent] - 用户意图
@@ -33,6 +33,8 @@ export async function extractForComponent(dossierId, componentType, opts = {}) {
         componentType,
         chartType: opts.chartType || undefined,
         intent: opts.intent || undefined,
+        columns: opts.columns || undefined,
+        rows: opts.rows || undefined,
       },
     })
     // 只缓存无 intent 的成功结果
