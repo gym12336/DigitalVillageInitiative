@@ -73,7 +73,17 @@
             <label class="aif-check">
               <input type="checkbox" v-model="item._checked" />
               <span class="aif-label">{{ item.label }}</span>
-              <span class="aif-value">{{ item.value || item.start + ' → ' + item.end || (item.values || []).join(', ') }}</span>
+              <span class="aif-value">
+                <template v-if="props.chartType === 'radar' && dimensions.length">
+                  <span v-for="(dim, di) in dimensions" :key="di" class="aif-dim-tag">{{ dim }}:{{ (item.values || [])[di] }}</span>
+                </template>
+                <template v-else-if="(props.chartType === 'stacked-bar' || props.chartType === 'line') && seriesNames.length">
+                  <span v-for="(sn, si) in seriesNames" :key="si" class="aif-dim-tag">{{ sn }}:{{ (item.values || [])[si] }}</span>
+                </template>
+                <template v-else>
+                  {{ item.value || item.start + ' → ' + item.end || (item.values || []).join(', ') }}
+                </template>
+              </span>
               <span v-if="item._source" class="aif-source">{{ item._source }}</span>
             </label>
           </div>
@@ -146,7 +156,7 @@ const CHART_TYPE_LABELS = {
 const CSV_HEADERS = {
   bar: ['label', 'value'],
   pie: ['label', 'value'],
-  line: ['label', 'value'],
+  line: null,           // 动态：从第一条数据的 values 长度推算
   'stacked-bar': null,  // 动态：从第一条数据的 values 长度推算
   dumbbell: ['label', 'start', 'end'],
   'trend-badge': ['label', 'value', 'change'],
@@ -157,18 +167,33 @@ const CSV_HEADERS = {
 // 跳过勾选的图表类型 — 生成后直接填入全部数据
 const SKIP_CHECKBOX = new Set(['sankey'])
 
+// 雷达图的维度名、叠柱图/折线图的系列名（来自 AI 提取，所有行共享）
+const dimensions = ref([])
+const seriesNames = ref([])
+
 function toCsv(chartType, options) {
   if (!options || !options.length) return ''
   const headerDef = CSV_HEADERS[chartType]
   let headers
   if (headerDef) {
     headers = headerDef
-  } else if (chartType === 'stacked-bar') {
+  } else if (chartType === 'stacked-bar' || chartType === 'line') {
     const n = options[0].values ? options[0].values.length : 2
-    headers = ['label', ...Array.from({ length: n }, (_, i) => `系列${i + 1}`)]
+    if (seriesNames.value && seriesNames.value.length) {
+      headers = ['label', ...seriesNames.value.slice(0, n)]
+      // 补齐（AI 可能返回的系列名数量不匹配 values 长度）
+      while (headers.length <= n) headers.push(`系列${headers.length}`)
+    } else {
+      headers = ['label', ...Array.from({ length: n }, (_, i) => `系列${i + 1}`)]
+    }
   } else if (chartType === 'radar') {
     const n = options[0].values ? options[0].values.length : 5
-    headers = ['label', ...Array.from({ length: n }, (_, i) => `维度${i + 1}`)]
+    if (dimensions.value && dimensions.value.length) {
+      headers = ['label', ...dimensions.value.slice(0, n)]
+      while (headers.length <= n) headers.push(`维度${headers.length}`)
+    } else {
+      headers = ['label', ...Array.from({ length: n }, (_, i) => `维度${i + 1}`)]
+    }
   } else {
     headers = ['label', 'value']
   }
@@ -177,7 +202,7 @@ function toCsv(chartType, options) {
   for (const o of options) {
     if (chartType === 'sankey') {
       rows.push(`${esc(o.source)},${esc(o.target)},${esc(o.value)}`)
-    } else if (chartType === 'stacked-bar' || chartType === 'radar') {
+    } else if (chartType === 'stacked-bar' || chartType === 'radar' || chartType === 'line') {
       rows.push([esc(o.label), ...(o.values || []).map(esc)].join(','))
     } else if (chartType === 'dumbbell') {
       rows.push(`${esc(o.label)},${esc(o.start)},${esc(o.end)}`)
@@ -228,6 +253,8 @@ watch(() => props.visible, (v) => {
   generating.value = false
   error.value = ''
   items.value = []
+  dimensions.value = []
+  seriesNames.value = []
   suggestedTitle.value = ''
   suggestedType.value = props.chartType || 'bar'
   // chart 和 text 都等用户输入意图/点生成
@@ -255,6 +282,8 @@ async function onGenerateChart() {
     suggestedTitle.value = ex.suggestedTitle || ''
     suggestedType.value = props.chartType || ex.suggestedType || 'bar'
     items.value = (ex.dataOptions || []).map(d => ({ ...d, _checked: true }))
+    dimensions.value = ex.dimensions || []
+    seriesNames.value = ex.seriesNames || []
   } catch (e) {
     error.value = e?.message || '网络错误'
   } finally {
@@ -345,6 +374,12 @@ function onApply() {
 .aif-check input[type="checkbox"] { width: auto; accent-color: #2c7da0; }
 .aif-label { font-weight: 500; font-size: 0.82rem; min-width: 60px; }
 .aif-value { font-size: 0.82rem; color: #2c7da0; font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aif-dim-tag {
+  display: inline-block;
+  padding: 1px 5px; margin-right: 3px;
+  border-radius: 4px; background: rgba(44,125,160,0.08);
+  font-size: 0.7rem; color: #2c7da0; white-space: nowrap;
+}
 .aif-source { font-size: 0.68rem; color: #a0b4c4; margin-left: auto; }
 .aif-text-preview { font-size: 0.8rem; color: #333; line-height: 1.5; flex: 1; }
 .aif-intent-input {
