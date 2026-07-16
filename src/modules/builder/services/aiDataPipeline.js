@@ -14,7 +14,7 @@ function cacheKey(dossierId, componentType) {
  * 从档案材料中为指定组件类型提取结构化数据。
  * 结果缓存至会话，同一场编辑只跑一次（仅无 intent 时缓存）。
  * @param {string} dossierId
- * @param {'chart'|'text'|'datatable'} componentType
+ * @param {'chart'|'text'|'datatable'|'timeline'|'map-3d'} componentType
  * @param {object} [opts]
  * @param {string} [opts.chartType] - 图表子类型
  * @param {string} [opts.intent] - 用户意图
@@ -22,8 +22,12 @@ function cacheKey(dossierId, componentType) {
  */
 export async function extractForComponent(dossierId, componentType, opts = {}) {
   const key = cacheKey(dossierId, componentType)
-  // 有 intent 时不走缓存（每次意图不同）
-  if (!opts.intent && _cache.has(key)) return _cache.get(key)
+  // map-3d 始终走缓存；其他组件有 intent 时不走缓存（每次意图不同）
+  if (componentType === 'map-3d') {
+    if (_cache.has(key)) return _cache.get(key)
+  } else if (!opts.intent && _cache.has(key)) {
+    return _cache.get(key)
+  }
 
   try {
     const result = await request('/api/builder-ai/extract', {
@@ -37,9 +41,11 @@ export async function extractForComponent(dossierId, componentType, opts = {}) {
         rows: opts.rows || undefined,
       },
     })
-    // 只缓存无 intent 的成功结果
-    if (!opts.intent && result.source === 'ai') {
-      _cache.set(key, result)
+    // map-3d 始终缓存；其他组件只缓存无 intent 的成功结果
+    if (result.source === 'ai') {
+      if (componentType === 'map-3d' || !opts.intent) {
+        _cache.set(key, result)
+      }
     }
     return result
   } catch (e) {
@@ -55,6 +61,11 @@ export async function extractForComponent(dossierId, componentType, opts = {}) {
 /** 清除所有缓存（切换档案时调用）。 */
 export function clearCache() {
   _cache.clear()
+}
+
+/** 清除 3D 地图 AI 搜索缓存（重新搜索时调用）。 */
+export function clearMap3dCache(dossierId) {
+  _cache.delete(cacheKey(dossierId, 'map-3d'))
 }
 
 /** 检查缓存中是否有结果。 */
