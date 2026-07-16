@@ -46,7 +46,7 @@ Phase 1 目标：**用高德地图（AMap）API 完全替换 Cesium + 天地图�
 - 相机限制：`zoom ∈ [16, 19]`、`pitch ∈ [30°, 75°]`、`rotation` 360° 自由
 
 **配置与清理：**
-- 后端 `/api/map/config` 下发字段调整：新增 `amapJsKey` / `amapWebKey` / `amapSecurityJsCode`；删除 `tiandituKey` / `ionToken`
+- 后端 `/api/config` 下发字段调整：新增 `amapJsKey` / `amapWebKey` / `amapSecurityJsCode`；删除 `tiandituKey` / `ionToken`
 - 卸载 `cesium` npm 包
 - 删除 `cesiumScene.js` + `tianditu.js`
 - 属性面板删除废弃字段（`terrainExaggeration` / `defaultHeight` / `defaultPitch` / `minZoomHeight` / `maxZoomHeight`）
@@ -191,8 +191,9 @@ export async function createScene(container, opts) { ... }
 **关键实现约束：**
 - **`pitch` 固定 60°**：controller **不暴露** `setPitch`（YAGNI）
 - **地形起伏**：AMap 内置，`viewMode: '3D'` 打开自动生效，无需额外配置数据源
+- **多实例并发安全**：单页最多 4 个 map-3d 组件。`loadAmapSDK` 内部需缓存 loading promise，防止多个 `<script>` 标签同时注入；`window._AMapSecurityConfig` 全局唯一，首次设置后后续实例不再覆写
 - **3D 建筑白模**：显式关闭
-- **地名注记**：`AMap.TileLayer.RoadNet()` 开启
+- **地名注记**：`AMap.TileLayer.RoadNet()` 开启（⚠️ 实施前验证：RoadNet 实质是路网图层，高德 JS API v2 的地名注记可能需通过其他方式叠加，如 `AMap.TileLayer` 的自定义图层或卫星图自带标签；若 RoadNet 不满足需求，改用 `AMap.TileLayer` 加载高德注记瓦片）
 - **UI 元素**：不加任何默认插件（无工具条 / 无缩放条 / 无比例尺 / 无切换控件）
 - **性能生命周期**：`ResizeObserver` 触发 `map.resize()`；`IntersectionObserver` 不必要（AMap 内部自管渲染循环）；`destroy` 时 `map.destroy()` + `container.innerHTML = ''`
 
@@ -204,7 +205,7 @@ export async function createScene(container, opts) { ... }
 export const PROVINCE_MAP = [
   { name: '不限', adcode: '' },
   { name: '北京市', adcode: '110000' },
-  // ... 34 省市自治区，adcode 与旧 adminCode 一致（高德也用国标 6 位 adcode）
+  // ... 共 35 条（含"不限"+ 34 个省级行政区），adcode 与旧 adminCode 一致（高德也用国标 6 位 adcode）
 ]
 
 /**
@@ -290,6 +291,8 @@ pointerup
 ```
 
 **注意：** "请求 2× 大图" 意味着 `buildStaticMapUrl` 传入的 `width/height` 是 CSS 尺寸的 2 倍（上限 1024×1024），显示时 `<img>` 用 `object-fit: cover` 覆盖容器，拖动时不会露白边。
+
+**注意：** 高德静态图 API 的 `maptype=satellite` 仅返回纯卫星影像，不含地名/道路注记。如需注记叠加，可考虑请求两张静态图（卫星 + 注记）并用 CSS 叠加，或接受当前纯卫星图的体验（Phase 1 不做额外处理，记作已知限制）。
 
 **缩放交互（滚轮 / 属性输入 + 300ms 去抖）：**
 
@@ -485,12 +488,12 @@ sceneController.destroy()
 
 ### 10.2 后端配置
 
-`server/routes/mapConfig.js`（或等价路径）需支持从 `process.env` 读取：
+`server/routes/config.js`（现有路由）需支持从 `process.env` 读取：
 - `AMAP_JS_KEY` — 高德 JS API key（预览态用）
 - `AMAP_WEB_KEY` — 高德 Web 服务 key（静态图用；允许与 JS Key 相同）
 - `AMAP_SECURITY_JS_CODE` — 高德 JS API 安全密钥
 
-`GET /api/map/config` 响应：
+`GET /api/config` 响应：
 
 ```json
 {

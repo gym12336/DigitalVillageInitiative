@@ -302,8 +302,8 @@ describe('PROVINCE_MAP', () => {
     expect(PROVINCE_MAP[0]).toEqual({ name: '不限', adminCode: '' })
   })
 
-  it('has 34 entries', () => {
-    expect(PROVINCE_MAP).toHaveLength(34)
+  it('has 35 entries (1 不限 + 34 省级行政区)', () => {
+    expect(PROVINCE_MAP).toHaveLength(35)
   })
 
   it('all entries have name and adminCode', () => {
@@ -329,6 +329,35 @@ describe('normalizeRegion', () => {
 
   it('returns original string when parsing fails', () => {
     expect(normalizeRegion('未知地址')).toBe('未知地址')
+  })
+})
+
+describe('searchVillages', () => {
+  it('throws when amapWebKey is empty', async () => {
+    const { getAmapWebKey } = await import('@/modules/builder/editor/map3d/mapConfig.js')
+    getAmapWebKey.mockReturnValue('')
+    const { searchVillages } = await import('@/modules/builder/editor/map3d/amapPoi.js')
+    await expect(searchVillages({ name: '竹塘村' })).rejects.toThrow('高德密钥未配置')
+  })
+
+  it('returns empty array when API response status is not 1', async () => {
+    const { getAmapWebKey } = await import('@/modules/builder/editor/map3d/mapConfig.js')
+    getAmapWebKey.mockReturnValue('test-key')
+    global.fetch = vi.fn(() =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve({ status: '0', pois: [] }) })
+    )
+    const { searchVillages } = await import('@/modules/builder/editor/map3d/amapPoi.js')
+    const result = await searchVillages({ name: '竹塘村' })
+    expect(result).toEqual([])
+  })
+
+  it('returns empty array when API call fails', async () => {
+    const { getAmapWebKey } = await import('@/modules/builder/editor/map3d/mapConfig.js')
+    getAmapWebKey.mockReturnValue('test-key')
+    global.fetch = vi.fn(() => Promise.reject(new Error('network')))
+    const { searchVillages } = await import('@/modules/builder/editor/map3d/amapPoi.js')
+    const result = await searchVillages({ name: '竹塘村' })
+    expect(result).toEqual([])
   })
 })
 ```
@@ -635,6 +664,7 @@ export async function createScene(container, opts) {
   let map = null
   let textMarker = null
   let circleObj = null
+  let _circleAdded = false
   let resizeObserver = null
   let _destroyed = false
 
@@ -653,6 +683,8 @@ export async function createScene(container, opts) {
       showBuildingBlock: false,              // 关闭 3D 建筑白模
       layers: [
         new window.AMap.TileLayer.Satellite(),
+        // ⚠️ RoadNet 实质是路网图层，非地名注记。实施时验证——若不满足需求，
+        // 改用高德注记瓦片（如 TileLayer 加载 http://wprd0{1-4}.is.autonavi.com/appmaptile?x=...&y=...&z=...&lang=zh_cn&size=1&scl=1&style=8）
         new window.AMap.TileLayer.RoadNet(),
       ],
       features: ['bg', 'road', 'building'],
@@ -663,20 +695,19 @@ export async function createScene(container, opts) {
       pitchEnable: true,
     })
 
-    // 4. 相机限制
+    // 4. 相机限制（guard 防 setZoom/setPitch 二次触发 moveend）
+    let _clamping = false
     map.on('moveend', () => {
-      if (_destroyed) return
+      if (_destroyed || _clamping) return
       const currentZoom = map.getZoom()
-      if (currentZoom < MIN_ZOOM) {
-        map.setZoom(MIN_ZOOM)
-      } else if (currentZoom > MAX_ZOOM) {
-        map.setZoom(MAX_ZOOM)
-      }
       const currentPitch = map.getPitch()
-      if (currentPitch < 30) {
-        map.setPitch(30)
-      } else if (currentPitch > 75) {
-        map.setPitch(75)
+      if (currentZoom < MIN_ZOOM || currentZoom > MAX_ZOOM || currentPitch < 30 || currentPitch > 75) {
+        _clamping = true
+        if (currentZoom < MIN_ZOOM) map.setZoom(MIN_ZOOM)
+        else if (currentZoom > MAX_ZOOM) map.setZoom(MAX_ZOOM)
+        if (currentPitch < 30) map.setPitch(30)
+        else if (currentPitch > 75) map.setPitch(75)
+        _clamping = false
       }
     })
 
@@ -709,6 +740,7 @@ export async function createScene(container, opts) {
     })
     if (opts.showRangeCircle !== false) {
       map.add(circleObj)
+      _circleAdded = true
     }
 
     // 7. 2.5s 飞入动画
@@ -741,10 +773,16 @@ export async function createScene(container, opts) {
         if (show) {
           if (circleObj) {
             circleObj.setRadius(radius)
-            map.add(circleObj)
+            if (!_circleAdded) {
+              map.add(circleObj)
+              _circleAdded = true
+            }
           }
         } else {
-          if (circleObj) map.remove(circleObj)
+          if (circleObj && _circleAdded) {
+            map.remove(circleObj)
+            _circleAdded = false
+          }
         }
       },
 
@@ -775,27 +813,46 @@ export async function createScene(container, opts) {
   }
 }
 
-/** 动态加载 AMap SDK（script 标签注入） */
+/** 动态加载 AMap SDK（script 标签注入）。缓存 loading promise，防止多实例并发插入多个 script 标签。 */
+let _amapLoadPromise = null
 function loadAmapSDK(key, securityJsCode) {
-  return new Promise((resolve, reject) => {
-    // 已加载过
-    if (window.AMap && window.AMap.Map) {
-      resolve()
-      return
-    }
+  // 已加载
+  if (window.AMap && window.AMap.Map) {
+    return Promise.resolve()
+  }
+  // 正在加载中 → 复用已有 promise
+  if (_amapLoadPromise) {
+    return _amapLoadPromise
+  }
 
-    // 安全密钥（必须在 script 加载前设置）
-    window._AMapSecurityConfig = {
-      securityJsCode,
-    }
+  // 安全密钥（必须在 script 加载前设置；多实例时只设一次）
+  if (!window._AMapSecurityConfig) {
+    window._AMapSecurityConfig = { securityJsCode }
+  }
 
+  _amapLoadPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script')
     script.src = `${AMAP_SDK_URL}&key=${key}`
     script.async = true
-    script.onload = () => resolve()
-    script.onerror = () => reject(new Error('AMap SDK 加载失败'))
+
+    const timeout = setTimeout(() => {
+      _amapLoadPromise = null
+      reject(new Error('AMap SDK 加载超时（15s）'))
+    }, 15000)
+
+    script.onload = () => {
+      clearTimeout(timeout)
+      resolve()
+    }
+    script.onerror = () => {
+      clearTimeout(timeout)
+      _amapLoadPromise = null
+      reject(new Error('AMap SDK 加载失败'))
+    }
     document.head.appendChild(script)
   })
+
+  return _amapLoadPromise
 }
 
 function createNoopController() {
@@ -1057,7 +1114,10 @@ let _currentTransformY = 0
 let _currentTransformScale = 1
 let _pendingLoadResolve = null
 
-// -- 编辑态：静态图 URL --
+// -- 编辑态：静态图 URL（请求 2× CSS 尺寸，拖动时 CSS transform 偏移不露白边）--
+const thumbImgWidth = computed(() => Math.min(Math.round((comp.value.width  || 640) * 2), 1024))
+const thumbImgHeight = computed(() => Math.min(Math.round((comp.value.height || 420) * 2), 1024))
+
 const staticMapUrlBase = computed(() => {
   const p = comp.value.props
   if (!isLocated.value) return ''
@@ -1065,8 +1125,8 @@ const staticMapUrlBase = computed(() => {
     lng: p.centerLng,
     lat: p.centerLat,
     zoom: clampZoom(p.thumbnailZoom),
-    width: 640,
-    height: 420,
+    width: thumbImgWidth.value,
+    height: thumbImgHeight.value,
     key: getAmapWebKey(),
   })
 })
@@ -1279,10 +1339,10 @@ function retry() {
 
 // -- 预览态 watchers --
 watch(
-  () => comp.value.props.centerLng,
-  (newVal) => {
-    if (props.mode === 'preview' && sceneController && newVal != null) {
-      sceneController.flyTo(newVal, comp.value.props.centerLat)
+  () => [comp.value.props.centerLng, comp.value.props.centerLat],
+  ([newLng, newLat]) => {
+    if (props.mode === 'preview' && sceneController && newLng != null && newLat != null) {
+      sceneController.flyTo(newLng, newLat)
       sceneController.setLabel(comp.value.props.villageName || '')
     }
   }
