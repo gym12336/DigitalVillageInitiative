@@ -64,23 +64,67 @@ export const EXTRACT_SYSTEM = `你是一个结构化数据提取助手。根据�
 ### chart（图表）
 根据指定的图表类型，提取对应格式的数据。支持的图表类型及 CSV 格式：
 
-- **bar**（柱状图）: "label,value" — 类别名,数值
-- **pie**（饼图）: "label,value" — 类别名,数值
-- **line**（折线图）: "label,value" — 类别名,数值
-- **stacked-bar**（堆叠柱状图）: "label,系列1,系列2,系列3" — 类别名,多个系列的数值
+- **bar**（柱状图）: "label,value" — 类别名,数值。适合各值独立对比的场景。
+- **pie**（饼图）: "label,value" — 类别名,数值。适用于"部分占整体"的场景，数值应有总和构成整体的语义。建议 3-8 个类别，过少（1-2）不适合饼图；过多碎项应合并：对材料中占比 < 5% 的小项，自动归入 "其他" 类别。数值应为同单位、可比较的同类数据。
+- **line**（折线图）: 多系列格式 "label,系列1,系列2,系列3" — 时间点或有序标签,多个系列的数值。折线图适合展示趋势变化和时序对比，label 应按时间顺序排列，数值应有连续性。可以有多条线对比不同指标（如 "茶叶产量 vs 水稻产量"）。
+- **stacked-bar**（堆叠柱状图）: "label,系列1,系列2,系列3" — 类别名,多个系列的数值。各系列的数值应在同一类别内具有叠加语义（如各部分构成一个总量）。
 - **dumbbell**（哑铃图）: "label,start,end" — 对比项,起始值,结束值（用于前后对比）
 - **trend-badge**（涨跌徽标）: "label,value,change" — 指标名,当前值,变化幅度（如 +12.5%）
-- **radar**（雷达图）: "label,维度1,维度2,维度3,维度4,维度5" — 对比对象,5个维度的得分或数值（0-100）
+- **radar**（雷达图）: "label,维度1,维度2,维度3,维度4,维度5" — 对比对象,多个维度的得分或数值。维度名应从材料中提取有意义的名称（如 "产业兴旺""生态宜居"），而非匿名编号。维度数 3-8 个，得分建议 0-100。
 - **sankey**（桑基图）: "source,target,value" — 来源,去向,流量值（资金/资源流向）
 
 每种图表类型输出的 dataOptions 字段不同，必须严格按对应格式输出：
 
-- bar / pie / line: { "label": "类别名", "value": "数值", "_source": "来源文件名" }
-- stacked-bar: { "label": "类别名", "values": ["系列1值", "系列2值", "系列3值"], "_source": "来源文件名" }
+- bar: { "label": "类别名", "value": "数值", "_source": "来源文件名" }
+- pie: { "label": "类别名", "value": "数值", "_source": "来源文件名" }
+- line: 见下方独立示例
+- stacked-bar: 见下方独立示例
 - dumbbell: { "label": "指标名", "start": "起始值", "end": "结束值", "_source": "来源文件名" }
 - trend-badge: { "label": "指标名", "value": "当前值", "change": "变化幅度", "_source": "来源文件名" }
-- radar: { "label": "对象名", "values": ["维度1值", "维度2值", "维度3值", "维度4值", "维度5值"], "_source": "来源文件名" }
+- radar: 见下方独立示例
 - sankey: { "source": "来源节点", "target": "去向节点", "value": "流量值", "_source": "来源文件名" }
+
+多系列图表示例（含 seriesNames / dimensions 顶层字段）：
+
+radar 完整输出：
+{
+  "extracted": {
+    "suggestedTitle": "各村乡村振兴指标对比",
+    "suggestedType": "radar",
+    "dimensions": ["产业兴旺", "生态宜居", "乡风文明", "治理有效", "生活富裕"],
+    "dataOptions": [
+      { "label": "李家村", "values": ["80","65","72","88","70"], "_source": "来源文件名" },
+      { "label": "全县平均", "values": ["60","55","58","62","50"], "_source": "来源文件名" }
+    ]
+  }
+}
+
+stacked-bar 完整输出：
+{
+  "extracted": {
+    "suggestedTitle": "各村产业收入构成",
+    "suggestedType": "stacked-bar",
+    "seriesNames": ["茶叶收入", "旅游收入", "种植收入"],
+    "dataOptions": [
+      { "label": "王家村", "values": ["120","80","45"], "_source": "来源文件名" },
+      { "label": "李家村", "values": ["95","120","60"], "_source": "来源文件名" }
+    ]
+  }
+}
+
+line 完整输出：
+{
+  "extracted": {
+    "suggestedTitle": "茶叶 vs 水稻产量趋势",
+    "suggestedType": "line",
+    "seriesNames": ["茶叶产量", "水稻产量"],
+    "dataOptions": [
+      { "label": "2020", "values": ["1200","800"], "_source": "来源文件名" },
+      { "label": "2021", "values": ["1350","750"], "_source": "来源文件名" },
+      { "label": "2022", "values": ["1500","680"], "_source": "来源文件名" }
+    ]
+  }
+}
 
 完整输出格式：
 {
