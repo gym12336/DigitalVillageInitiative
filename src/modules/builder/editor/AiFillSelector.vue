@@ -284,6 +284,10 @@ async function onGenerateChart() {
     items.value = (ex.dataOptions || []).map(d => ({ ...d, _checked: true }))
     dimensions.value = ex.dimensions || []
     seriesNames.value = ex.seriesNames || []
+    if (!items.value.length) {
+      error.value = '未找到匹配的数据。请尝试更具体地描述需求，或检查是否已上传包含相关数据的材料。'
+      return
+    }
   } catch (e) {
     error.value = e?.message || '网络错误'
   } finally {
