@@ -85,4 +85,42 @@ describe('deepseek.chatVision', () => {
   it('缺少 imageDataUrl → 抛 DeepseekError', async () => {
     await expect(chatVision({ apiKey: 'sk-test' })).rejects.toThrow(DeepseekError)
   })
+
+  it('fetch 不可用 → 抛 DeepseekError', async () => {
+    await expect(chatVision({ apiKey: 'sk-test', imageDataUrl: 'data:image/png;base64,x', fetch: null })).rejects.toThrow(DeepseekError)
+  })
+
+  it('HTTP 非 ok → 抛 DeepseekError（不重试）', async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => 'Server Error' })
+    await expect(chatVision({ apiKey: 'sk-test', fetch: fetchImpl, imageDataUrl: 'data:image/png;base64,x' })).rejects.toThrow(DeepseekError)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('网络错误 → 包装为 DeepseekError', async () => {
+    const fetchImpl = vi.fn().mockRejectedValueOnce(new Error('network down'))
+    await expect(chatVision({ apiKey: 'sk-test', fetch: fetchImpl, imageDataUrl: 'data:image/png;base64,x' })).rejects.toThrow(DeepseekError)
+  })
+
+  it('返回缺少 content → 抛 DeepseekError', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ choices: [{ message: {} }] }),
+    })
+    await expect(chatVision({ apiKey: 'sk-test', fetch: fetchImpl, imageDataUrl: 'data:image/png;base64,x' })).rejects.toThrow(DeepseekError)
+  })
+
+  it('DeepseekError 支持 cause 参数', () => {
+    const cause = new Error('root')
+    const err = new DeepseekError('包装错误', cause)
+    expect(err.cause).toBe(cause)
+    expect(err.name).toBe('DeepseekError')
+  })
+
+  it('DeepseekError 无 cause 时正常构造', () => {
+    const err = new DeepseekError('简单错误')
+    expect(err.message).toBe('简单错误')
+    expect(err.name).toBe('DeepseekError')
+    expect(err.cause).toBeUndefined()
+  })
 })

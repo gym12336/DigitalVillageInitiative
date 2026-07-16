@@ -124,4 +124,61 @@ describe('server/services/planService.generatePlan', () => {
     expect(plan.source).toBe('template')
     expect(plan.targetVillage).toBe('桃源村')
   })
+
+  // —— 补充未覆盖分支 ——
+  it('refs 含空/无效条目→ 跳过', async () => {
+    const chatImpl = vi.fn().mockResolvedValue(goodLLMPlan())
+    await generatePlan(
+      { idea: 'a', refs: [null, {}, { source: 'x', title: '   ' }, { title: '' }] },
+      { chatImpl },
+    )
+    const user = chatImpl.mock.calls[0][0].user
+    expect(user).toContain('无采纳资源')
+  })
+
+  it('refs 超长截断（测 REFS_TEXT_MAX 通路）', async () => {
+    const chatImpl = vi.fn().mockResolvedValue(goodLLMPlan())
+    const many = Array.from({ length: 100 }, (_, i) => ({
+      source: 'village',
+      title: `第${i}个很长的资料标题`.repeat(10),
+      sub: '详情'.repeat(20),
+    }))
+    await generatePlan({ idea: 'a', refs: many }, { chatImpl })
+    const user = chatImpl.mock.calls[0][0].user
+    // refs超过上限会被截断，user prompt 不会无限增长
+    expect(user.length).toBeLessThan(5000)
+  })
+
+  it('带 topic / startDate / endDate → user prompt 含对应字段', async () => {
+    const chatImpl = vi.fn().mockResolvedValue(goodLLMPlan())
+    await generatePlan(
+      { idea: '去村里', topic: '产业振兴', startDate: '2026-08-01', endDate: '2026-08-15' },
+      { chatImpl },
+    )
+    const user = chatImpl.mock.calls[0][0].user
+    expect(user).toContain('产业振兴')
+    expect(user).toContain('2026-08-01')
+    expect(user).toContain('2026-08-15')
+  })
+
+  it('仅 startDate → user prompt 含未定 endDate', async () => {
+    const chatImpl = vi.fn().mockResolvedValue(goodLLMPlan())
+    await generatePlan({ idea: 'a', startDate: '2026-08-01' }, { chatImpl })
+    const user = chatImpl.mock.calls[0][0].user
+    expect(user).toContain('未定')
+  })
+
+  it('LLM 输出空 phases 数组 → 回落', async () => {
+    const chatImpl = vi.fn().mockResolvedValue({ ...goodLLMPlan(), phases: [] })
+    const plan = await generatePlan({ idea: 'a' }, { chatImpl })
+    expect(plan.source).toBe('template')
+  })
+
+  it('不传 opts.now → 用 Date.now()，不给 chatImpl → 真正调 chatJSON（预期抛 NoKeyError，回落规则版）', async () => {
+    // 不传 chatImpl：走真实 chatJSON，因没配 API key 会抛 NoKeyError → 回落
+    const plan = await generatePlan({ idea: '做一个调研' })
+    expect(plan.source).toBe('template')
+    expect(plan.topic).toBeTruthy()
+    expect(warnSpy).not.toHaveBeenCalled()
+  })
 })

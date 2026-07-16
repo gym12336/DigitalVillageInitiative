@@ -25,6 +25,21 @@ describe('mediaService.checkUpload', () => {
     const r = checkUpload('archive.zip', 1024)
     expect(r.kind).toBe('other')
   })
+
+  it('无扩展名 → kind=other ext=""', () => {
+    const r = checkUpload('noext', 1024)
+    expect(r.kind).toBe('other')
+    expect(r.ext).toBe('')
+  })
+
+  it('扩展名在末尾（如 "file."）→ ext=""', () => {
+    const r = checkUpload('weird.', 1024)
+    expect(r.ext).toBe('')
+  })
+
+  it('other 类超 20MB 抛 413', () => {
+    expect(() => checkUpload('archive.zip', SIZE_LIMITS.other + 1)).toThrow()
+  })
 })
 
 describe('mediaService.storeFile', () => {

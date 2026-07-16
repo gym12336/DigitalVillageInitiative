@@ -70,4 +70,52 @@ describe('layoutBoxEngine.calcLayoutSlots', () => {
     expect(slots).toHaveLength(1)
     expect(dividers).toHaveLength(0)
   })
+
+  // —— 补充未覆盖的布局类型 ——
+
+  it('main-bottom → 上高下低 + 水平 divider', () => {
+    const { slots, dividers } = calcLayoutSlots(900, 600, 'main-bottom', [67, 33], 2)
+    expect(slots).toHaveLength(2)
+    expect(slots[0].h).toBeGreaterThan(slots[1].h)
+    expect(dividers).toHaveLength(1)
+    expect(dividers[0].dir).toBe('v')
+  })
+
+  it('main-top → 上低下高 + 水平 divider', () => {
+    const { slots, dividers } = calcLayoutSlots(900, 600, 'main-top', [33, 67], 2)
+    expect(slots).toHaveLength(2)
+    expect(slots[0].h).toBeLessThan(slots[1].h)
+    expect(dividers).toHaveLength(1)
+    expect(dividers[0].dir).toBe('v')
+  })
+
+  it('2+1-right → 3 slots，左侧上下 2 个、右侧全高', () => {
+    const { slots, dividers } = calcLayoutSlots(900, 600, '2+1-right', [50, 60], 3)
+    expect(slots).toHaveLength(3)
+    expect(slots[2].h).toBe(600 - 24) // 右侧全高
+    expect(slots[0].h + slots[1].h).toBeLessThan(600) // 左分上下
+    expect(dividers).toHaveLength(2)
+  })
+
+  it('1+2-bottom → 3 slots，上排 1 个全宽、下排 2 个分左右', () => {
+    const { slots, dividers } = calcLayoutSlots(900, 600, '1+2-bottom', [60, 50], 3)
+    expect(slots).toHaveLength(3)
+    expect(slots[0].w).toBe(900 - 24) // 上排全宽
+    expect(slots[1].w + slots[2].w).toBeLessThan(900) // 下排分左右
+    expect(dividers).toHaveLength(2)
+  })
+
+  it('DEFAULT_RATIOS 对所有已知布局都有定义', () => {
+    const layouts = ['horizontal', 'vertical', 'grid-2x2', 'main-right', 'main-left',
+      'main-bottom', 'main-top', '1+2-right', '2+1-right', '1+2-bottom', '2+1-top']
+    for (const layout of layouts) {
+      expect(DEFAULT_RATIOS[layout]).toBeDefined()
+    }
+  })
+
+  it('LAYOUTS_FOR_COUNT 对 2/3/4 都有布局', () => {
+    expect(LAYOUTS_FOR_COUNT[2].length).toBeGreaterThanOrEqual(6)
+    expect(LAYOUTS_FOR_COUNT[3].length).toBeGreaterThanOrEqual(6)
+    expect(LAYOUTS_FOR_COUNT[4].length).toBeGreaterThanOrEqual(3)
+  })
 })

@@ -48,4 +48,43 @@ describe('geoLoader', () => {
     const loader = createGeoLoader({ fetcher: vi.fn() })
     expect(loader.urlFor('420000')).toContain('420000_full.json')
   })
+
+  // —— 补充未覆盖的分支 ——
+
+  it('本地资源失败 → 回退到在线数据源', async () => {
+    const online = { type: 'FeatureCollection', features: [{ properties: { name: '在线' } }] }
+    const fetcher = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('本地文件不存在'))
+      .mockResolvedValueOnce(online)
+    const loader = createGeoLoader({ fetcher })
+    const r = await loader.load('100000')
+    expect(r).toBe(online)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(fetcher.mock.calls[0][0]).toBe('/geo/100000_full.json')
+  })
+
+  it('onError 未提供 → 用 console.error 兜底不抛', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const fetcher = vi.fn().mockRejectedValue(new Error('both fail'))
+    const loader = createGeoLoader({ fetcher })
+    const r = await loader.load('999999')
+    expect(r).toBe(null)
+    expect(consoleSpy).toHaveBeenCalled()
+    consoleSpy.mockRestore()
+  })
+
+  it('defaultFetcher 通路 → 正常 fetch', async () => {
+    // 不注入 fetcher，让 createGeoLoader 用内置 defaultFetcher
+    // 但我们用 mock fetch 来控制行为
+    const geo = { type: 'FeatureCollection', features: [] }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => geo,
+    }))
+    const loader = createGeoLoader({ localFull: {} })
+    const r = await loader.load('420000')
+    expect(r).toBe(geo)
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('420000_full.json'))
+  })
 })

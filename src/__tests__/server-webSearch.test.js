@@ -265,6 +265,16 @@ describe('server/lib/webSearch.searchBochaAI', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1)
   })
 
+  it('fetch 抛非 AbortError → 返回空 + console.warn', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const mockFetch = vi.fn().mockRejectedValue(new Error('connection refused'))
+    const { answer, references } = await searchBochaAI('陈家铺村', AI_API_KEY, mockFetch)
+    expect(answer).toBe('')
+    expect(references).toEqual([])
+    expect(warnSpy).toHaveBeenCalled()
+    warnSpy.mockRestore()
+  })
+
   it('同一 query 的并发 AI Search 共享 in-flight Promise', async () => {
     let resolve
     const mockFetch = vi.fn().mockReturnValue(new Promise((r) => { resolve = r }))

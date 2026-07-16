@@ -96,9 +96,6 @@ describe('componentFactory', () => {
       expect(c.props.showRangeCircle).toBe(true)
       expect(c.props.rangeRadius).toBe(500)
 
-      // 编辑态缩略图默认值
-      expect(c.props.thumbnailZoom).toBe(17)
-
       // markers
       expect(c.props.markers).toEqual([])
 

@@ -75,4 +75,70 @@ describe('allTagsByCategory', () => {
     ]))
     expect(result.find((r) => r.cat === '自然类').tags).toEqual([{ name: '山水画卷', count: 1 }])
   })
+
+  it('空列表返回空数组', () => {
+    expect(allTagsByCategory([])).toEqual([])
+  })
+
+  it('村庄无 tags 字段 → 跳过不抛', () => {
+    const r = allTagsByCategory([{ id: 'x', name: 'X' }])
+    expect(r).toEqual([])
+  })
+})
+
+// —— 补充未覆盖的边缘分支 ——
+describe('buildRegionTree 边界', () => {
+  it('空列表返回空对象', () => {
+    expect(buildRegionTree([])).toEqual({})
+  })
+
+  it('村庄缺 province/city/district → 归入「未知」', () => {
+    const r = buildRegionTree([{ id: 'x', name: 'X' }])
+    expect(r['未知']['未知']['未知']).toBeDefined()
+  })
+})
+
+describe('sortVillages 边界', () => {
+  it('未知排序键 → 保持原序（latest 兜底）', () => {
+    const r = sortVillages(sample, 'unknownSort')
+    expect(r.map((v) => v.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('村无 stats 对象 → 排序不抛', () => {
+    const data = [
+      { id: 'x', name: 'X', stats: { views: 10 } },
+      { id: 'y', name: 'Y' },
+    ]
+    expect(() => sortVillages(data, 'views')).not.toThrow()
+  })
+})
+
+describe('filterVillages 边界', () => {
+  it('honor「全部」不过滤', () => {
+    expect(filterVillages(sample, { honor: '全部' })).toHaveLength(3)
+  })
+
+  it('province/city/district 全部设置不过滤', () => {
+    expect(filterVillages(sample, { province: '全部', city: '全部', district: '全部' })).toHaveLength(3)
+  })
+
+  it('tags 非数组时不过滤', () => {
+    const r = filterVillages(sample, { tags: 'not-an-array' })
+    expect(r).toHaveLength(3)
+  })
+
+  it('keyword 大小写不敏感', () => {
+    const r = filterVillages(sample, { keyword: 'ZHU' })
+    expect(r).toHaveLength(0)
+  })
+})
+
+describe('allHonors 边界', () => {
+  it('空列表返回空数组', () => {
+    expect(allHonors([])).toEqual([])
+  })
+
+  it('无 honors 字段不抛', () => {
+    expect(allHonors([{ id: 'x', name: 'X' }])).toEqual([])
+  })
 })
