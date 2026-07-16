@@ -87,9 +87,15 @@ function normalizeDataOption(chartType, d) {
   switch (chartType) {
     case 'bar':
     case 'pie':
-    case 'line':
       if (!d.label && !d.value) return null
       return { label: String(d.label || ''), value: String(d.value || ''), _source: src }
+    case 'line':
+      if (!d.label || !Array.isArray(d.values) || !d.values.length) {
+        // 向后兼容旧格式 {label,value}
+        if (d.label || d.value) return { label: String(d.label || ''), value: String(d.value || ''), _source: src }
+        return null
+      }
+      return { label: String(d.label || ''), values: d.values.map(String), _source: src }
     case 'stacked-bar':
       if (!d.label || !Array.isArray(d.values) || !d.values.length) return null
       return { label: String(d.label || ''), values: d.values.map(String), _source: src }
@@ -156,14 +162,23 @@ export async function extractForComponent(componentType, materials = [], opts = 
   // 按组件类型规范化
   if (componentType === 'chart') {
     const VALID_TYPES = ['bar', 'pie', 'line', 'stacked-bar', 'dumbbell', 'trend-badge', 'radar', 'sankey']
+    const extractedData = {
+      suggestedTitle: String(extracted.suggestedTitle || ''),
+      suggestedType: VALID_TYPES.includes(extracted.suggestedType) ? extracted.suggestedType : 'bar',
+      dataOptions: Array.isArray(extracted.dataOptions)
+        ? extracted.dataOptions.map(d => normalizeDataOption(chartType, d)).filter(Boolean)
+        : [],
+    }
+    // 保留雷达图的 dimensions 字段
+    if (chartType === 'radar' && Array.isArray(extracted.dimensions) && extracted.dimensions.length) {
+      extractedData.dimensions = extracted.dimensions.map(String)
+    }
+    // 保留叠柱图/折线图的 seriesNames 字段
+    if ((chartType === 'stacked-bar' || chartType === 'line') && Array.isArray(extracted.seriesNames) && extracted.seriesNames.length) {
+      extractedData.seriesNames = extracted.seriesNames.map(String)
+    }
     return {
-      extracted: {
-        suggestedTitle: String(extracted.suggestedTitle || ''),
-        suggestedType: VALID_TYPES.includes(extracted.suggestedType) ? extracted.suggestedType : 'bar',
-        dataOptions: Array.isArray(extracted.dataOptions)
-          ? extracted.dataOptions.map(d => normalizeDataOption(chartType, d)).filter(Boolean)
-          : [],
-      },
+      extracted: extractedData,
       _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
       source: 'ai',
     }
