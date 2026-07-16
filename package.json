@@ -16,7 +16,6 @@
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.11.1",
-    "cesium": "^1.143.0",
     "echarts": "^5.5.1",
     "echarts-gl": "^2.0.9",
     "express": "^5.2.1",

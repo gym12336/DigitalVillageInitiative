@@ -766,20 +766,7 @@
           </div>
         </div>
 
-        <!-- 区块 3: 缩略图 -->
-        <h4 class="pp-subtitle" style="margin-top:1rem;">🖼️ 编辑态缩略图</h4>
-        <div class="pp-field">
-          <label>缩放级别：{{ comp.props.thumbnailZoom }}</label>
-          <input
-            type="range"
-            v-model.number="comp.props.thumbnailZoom"
-            min="15"
-            max="18"
-            step="1"
-          />
-        </div>
-
-        <!-- 区块 4: 地图标记 -->
+        <!-- 区块 3: 地图标记 -->
         <h4 class="pp-subtitle" style="margin-top:1rem;">📌 地图标记</h4>
 
         <!-- View A: 标记列表 -->

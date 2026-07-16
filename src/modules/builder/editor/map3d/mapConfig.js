@@ -1,7 +1,8 @@
 // src/modules/builder/editor/map3d/mapConfig.js
 
-let _tiandituKey = ''
-let _ionToken = ''
+let _amapJsKey = ''
+let _amapWebKey = ''
+let _amapSecurityJsCode = ''
 let _fetched = false
 
 export async function fetchMapConfig() {
@@ -10,8 +11,9 @@ export async function fetchMapConfig() {
     const res = await fetch('/api/config')
     if (res.ok) {
       const data = await res.json()
-      _tiandituKey = data.tiandituKey || ''
-      _ionToken = data.ionToken || ''
+      _amapJsKey = data.amapJsKey || ''
+      _amapWebKey = data.amapWebKey || ''
+      _amapSecurityJsCode = data.amapSecurityJsCode || ''
     }
   } catch (e) {
     console.warn('[map3d] 获取密钥配置失败，地图功能将受限:', e)
@@ -19,10 +21,14 @@ export async function fetchMapConfig() {
   _fetched = true
 }
 
-export function getTiandituKey() {
-  return _tiandituKey
+export function getAmapJsKey() {
+  return _amapJsKey
 }
 
-export function getIonToken() {
-  return _ionToken
+export function getAmapWebKey() {
+  return _amapWebKey
+}
+
+export function getAmapSecurityJsCode() {
+  return _amapSecurityJsCode
 }

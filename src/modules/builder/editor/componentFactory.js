@@ -189,9 +189,6 @@ export function createMap3DComponent(x, y) {
       showRangeCircle: true,
       rangeRadius: 500,
 
-      // 编辑态缩略图
-      thumbnailZoom: 17,
-
       // 标记
       markers: [],
     },
