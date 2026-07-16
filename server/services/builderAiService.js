@@ -7,6 +7,7 @@ import {
   INDEX_SYSTEM, buildIndexUserPrompt,
   EXTRACT_SYSTEM, buildExtractUserPrompt,
   GENERATE_TEXT_SYSTEM, buildGenerateTextUserPrompt,
+  buildExtractDatatableUserPrompt,
 } from './prompts/builderAiPrompt.js'
 
 const INDEX_MAX_TOKENS = 600
@@ -128,7 +129,7 @@ function normalizeDataOption(chartType, d) {
  * @returns {Promise<{extracted: object, _meta: object, source: string}>}
  */
 export async function extractForComponent(componentType, materials = [], opts = {}) {
-  if (!['chart', 'text'].includes(componentType)) return emptyExtract('empty')
+  if (!['chart', 'text', 'datatable'].includes(componentType)) return emptyExtract('empty')
 
   const list = Array.isArray(materials) ? materials : []
   // rawText 优先，fallback 到 text（兼容旧上传的材料）
@@ -141,6 +142,45 @@ export async function extractForComponent(componentType, materials = [], opts = 
   const chatImpl = opts.chatImpl || chatJSON
   const chartType = opts.chartType || 'bar'
   const intent = opts.intent || ''
+
+  // datatable 使用独立的 prompt 和提取逻辑
+  if (componentType === 'datatable') {
+    const columns = Array.isArray(opts.columns) ? opts.columns.map(String) : []
+    const rows = Array.isArray(opts.rows) ? opts.rows.map(r => Array.isArray(r) ? r.map(String) : []) : []
+    if (!columns.length || !rows.length) return emptyExtract('empty')
+
+    let raw
+    try {
+      await bucket().acquire()
+      raw = await chatImpl({
+        system: EXTRACT_SYSTEM,
+        user: buildExtractDatatableUserPrompt(columns, rows, withText),
+        maxTokens: EXTRACT_MAX_TOKENS,
+      })
+    } catch (e) {
+      console.warn('[builderAi] 数据表提取失败：', e?.message || e)
+      return emptyExtract('error')
+    }
+
+    if (!raw || typeof raw !== 'object' || !raw.extracted) return emptyExtract('error')
+
+    const extracted = raw.extracted
+    // 合并 AI 返回的行：保留用户第一列原值，单元格优先用 AI 结果
+    const mergedRows = rows.map((origRow, i) => {
+      const aiRow = (Array.isArray(extracted.rows) && extracted.rows[i]) ? extracted.rows[i] : []
+      return origRow.map((cell, ci) => {
+        if (ci === 0) return origRow[0]  // 第一列永远保留用户原值
+        const aiVal = (aiRow[ci] !== undefined && aiRow[ci] !== null) ? String(aiRow[ci]).trim() : ''
+        return aiVal || cell  // AI 有值用 AI，没值保留原值
+      })
+    })
+
+    return {
+      extracted: { rows: mergedRows },
+      _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
+      source: 'ai',
+    }
+  }
 
   let raw
   try {
