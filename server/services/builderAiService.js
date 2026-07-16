@@ -80,6 +80,38 @@ function emptyExtract(source) {
 }
 
 /**
+ * 按图表类型规范化 dataOption 字段，只保留该类型需要的字段。
+ */
+function normalizeDataOption(chartType, d) {
+  const src = String(d._source || '')
+  switch (chartType) {
+    case 'bar':
+    case 'pie':
+    case 'line':
+      if (!d.label && !d.value) return null
+      return { label: String(d.label || ''), value: String(d.value || ''), _source: src }
+    case 'stacked-bar':
+      if (!d.label || !Array.isArray(d.values) || !d.values.length) return null
+      return { label: String(d.label || ''), values: d.values.map(String), _source: src }
+    case 'dumbbell':
+      if (!d.label && !d.start && !d.end) return null
+      return { label: String(d.label || ''), start: String(d.start || ''), end: String(d.end || ''), _source: src }
+    case 'trend-badge':
+      if (!d.label && !d.value) return null
+      return { label: String(d.label || ''), value: String(d.value || ''), change: String(d.change || ''), _source: src }
+    case 'radar':
+      if (!d.label || !Array.isArray(d.values) || !d.values.length) return null
+      return { label: String(d.label || ''), values: d.values.map(String), _source: src }
+    case 'sankey':
+      if (!d.source || !d.target || d.value === undefined) return null
+      return { source: String(d.source || ''), target: String(d.target || ''), value: String(d.value || ''), _source: src }
+    default:
+      // fallback: bar-like
+      return { label: String(d.label || ''), value: String(d.value || ''), _source: src }
+  }
+}
+
+/**
  * 从档案材料中为指定组件类型提取结构化数据。
  * @param {'chart'|'text'} componentType
  * @param {Array<{name:string, rawText:string, _index:object|null}>} materials
@@ -123,13 +155,13 @@ export async function extractForComponent(componentType, materials = [], opts = 
 
   // 按组件类型规范化
   if (componentType === 'chart') {
+    const VALID_TYPES = ['bar', 'pie', 'line', 'stacked-bar', 'dumbbell', 'trend-badge', 'radar', 'sankey']
     return {
       extracted: {
         suggestedTitle: String(extracted.suggestedTitle || ''),
-        suggestedType: ['bar', 'pie', 'line', 'dumbbell', 'stacked-bar', 'radar'].includes(extracted.suggestedType)
-          ? extracted.suggestedType : 'bar',
+        suggestedType: VALID_TYPES.includes(extracted.suggestedType) ? extracted.suggestedType : 'bar',
         dataOptions: Array.isArray(extracted.dataOptions)
-          ? extracted.dataOptions.map(d => ({ label: String(d.label || ''), value: String(d.value || ''), _source: String(d._source || '') }))
+          ? extracted.dataOptions.map(d => normalizeDataOption(chartType, d)).filter(Boolean)
           : [],
       },
       _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
