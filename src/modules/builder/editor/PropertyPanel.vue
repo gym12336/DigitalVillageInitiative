@@ -71,7 +71,7 @@
             文本内容
             <button
               class="pp-polish-btn"
-              @click="polishTarget = { text: comp.props.text, context: 'text组件正文' }; showPolish = true"
+              @click="polishTarget = { text: comp.props.text, context: 'text组件正文' }; polishContext = 'text组件正文'"
               title="AI 润色"
             >✨</button>
           </label>
@@ -79,8 +79,8 @@
           <AiPolishPopover
             :text="polishTarget.text"
             :context="polishTarget.context"
-            :visible="showPolish && polishTarget.context === 'text组件正文'"
-            @close="showPolish = false"
+            :visible="polishContext === 'text组件正文'"
+            @close="polishContext = ''"
             @select="onPolishSelect"
           />
         </div>
@@ -167,7 +167,7 @@
             标题
             <button
               class="pp-polish-btn"
-              @click="polishTarget = { text: comp.props.title, context: '图表标题' }; showPolish = true"
+              @click="polishTarget = { text: comp.props.title, context: '图表标题' }; polishContext = '图表标题'"
               title="AI 润色"
             >✨</button>
           </label>
@@ -175,8 +175,8 @@
           <AiPolishPopover
             :text="polishTarget.text"
             :context="polishTarget.context"
-            :visible="showPolish && polishTarget.context === '图表标题'"
-            @close="showPolish = false"
+            :visible="polishContext === '图表标题'"
+            @close="polishContext = ''"
             @select="onPolishSelect"
           />
         </div>
@@ -1209,7 +1209,7 @@ import AiPolishPopover from './AiPolishPopover.vue'
 
 // AI fill & polish state
 const showAiFill = ref(false)
-const showPolish = ref(false)
+const polishContext = ref('')  // '' | 'text组件正文' | '图表标题'
 const polishTarget = ref({ text: '', context: '' })
 
 const route = useRoute()
@@ -1553,13 +1553,13 @@ function onAiFillApply(data) {
 
 function onPolishSelect(polished) {
   if (!comp.value) return
-  if (polishTarget.value.context === 'text组件正文') {
+  if (polishContext.value === 'text组件正文') {
     comp.value.props.text = polished
-  } else if (polishTarget.value.context === '图表标题') {
+  } else if (polishContext.value === '图表标题') {
     comp.value.props.title = polished
   }
   pushHistory()
-  showPolish.value = false
+  polishContext.value = ''
 }
 </script>
 
@@ -1583,7 +1583,7 @@ function onPolishSelect(polished) {
   color: var(--color-text-light);
   display: flex; align-items: center; justify-content: space-between;
 }
-.pp-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; }
+.pp-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; position: relative; }
 .pp-field label {
   font-size: 0.76rem; color: var(--color-text-light); font-weight: 500;
 }

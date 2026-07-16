@@ -75,8 +75,8 @@ watch(() => props.visible, async (v) => {
 
 <style scoped>
 .aip-popover {
-  position: absolute; top: 100%; right: 0; z-index: 1500;
-  width: 360px; max-height: 320px;
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 1500;
+  max-height: 280px;
   background: #fff; border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0,0,0,0.12);
   border: 1px solid #eef2f6;
