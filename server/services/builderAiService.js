@@ -1,0 +1,140 @@
+// 编辑台 AI 服务：材料索引 + 深度提取。
+// 复用 deepseek.js chatJSON + rateLimiter 令牌桶，遵循 source 三级兜底范式。
+
+import { chatJSON } from '../lib/deepseek.js'
+import { getDefaultBucket } from '../lib/rateLimiter.js'
+import {
+  INDEX_SYSTEM, buildIndexUserPrompt,
+  EXTRACT_SYSTEM, buildExtractUserPrompt,
+} from './prompts/builderAiPrompt.js'
+
+const INDEX_MAX_TOKENS = 600
+const EXTRACT_MAX_TOKENS = 2000
+
+let _bucket = null
+function bucket() {
+  if (!_bucket) _bucket = getDefaultBucket()
+  return _bucket
+}
+
+// ==================== 材料索引 ====================
+
+function emptyIndex(source) {
+  return { _index: null, source }
+}
+
+/**
+ * 对上传的材料文本生成 AI 索引标签。
+ * @param {string} rawText - 材料纯文本
+ * @param {string} fileName - 文件名
+ * @param {object} [opts]
+ * @param {Function} [opts.chatImpl] - 注入（测试用）
+ * @returns {Promise<{_index: object|null, source: string}>}
+ */
+export async function indexMaterial(rawText, fileName, opts = {}) {
+  const clean = String(rawText || '').trim()
+  if (!clean) return emptyIndex('empty')
+
+  const chatImpl = opts.chatImpl || chatJSON
+
+  let raw
+  try {
+    await bucket().acquire()
+    raw = await chatImpl({
+      system: INDEX_SYSTEM,
+      user: buildIndexUserPrompt(clean, String(fileName || '')),
+      maxTokens: INDEX_MAX_TOKENS,
+    })
+  } catch (e) {
+    console.warn('[builderAi] 材料索引失败：', e?.message || e)
+    return emptyIndex('error')
+  }
+
+  if (!raw || typeof raw !== 'object') return emptyIndex('error')
+
+  return {
+    _index: {
+      topics: Array.isArray(raw.topics) ? raw.topics.map(String).slice(0, 5) : [],
+      dataTypes: Array.isArray(raw.dataTypes) ? raw.dataTypes.filter(d => ['narrative', 'tabular'].includes(d)) : [],
+      summary: String(raw.summary || '').slice(0, 100),
+      hasMetrics: Boolean(raw.hasMetrics),
+      hasPeople: Boolean(raw.hasPeople),
+      hasEvents: Boolean(raw.hasEvents),
+      hasLocations: Boolean(raw.hasLocations),
+      suggestedUse: Array.isArray(raw.suggestedUse)
+        ? raw.suggestedUse.filter(u => ['chart', 'text', 'timeline', 'sensor', 'datatable', 'image'].includes(u))
+        : [],
+      confidence: typeof raw.confidence === 'number' ? Math.max(0, Math.min(1, raw.confidence)) : 0.5,
+      indexedAt: new Date().toISOString(),
+    },
+    source: 'ai',
+  }
+}
+
+// ==================== 深度提取 ====================
+
+function emptyExtract(source) {
+  return { extracted: {}, _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: 0 }, source }
+}
+
+/**
+ * 从档案材料中为指定组件类型提取结构化数据。
+ * @param {'chart'|'text'} componentType
+ * @param {Array<{name:string, rawText:string, _index:object|null}>} materials
+ * @param {object} [opts]
+ * @param {Function} [opts.chatImpl] - 注入（测试用）
+ * @returns {Promise<{extracted: object, _meta: object, source: string}>}
+ */
+export async function extractForComponent(componentType, materials = [], opts = {}) {
+  if (!['chart', 'text'].includes(componentType)) return emptyExtract('empty')
+
+  const list = Array.isArray(materials) ? materials : []
+  const withText = list.filter(m => m.rawText && String(m.rawText).trim())
+  if (!withText.length) return emptyExtract('empty')
+
+  const chatImpl = opts.chatImpl || chatJSON
+
+  let raw
+  try {
+    await bucket().acquire()
+    raw = await chatImpl({
+      system: EXTRACT_SYSTEM,
+      user: buildExtractUserPrompt(componentType, withText),
+      maxTokens: EXTRACT_MAX_TOKENS,
+    })
+  } catch (e) {
+    console.warn('[builderAi] 深度提取失败：', e?.message || e)
+    return emptyExtract('error')
+  }
+
+  if (!raw || typeof raw !== 'object' || !raw.extracted) return emptyExtract('error')
+
+  const extracted = raw.extracted
+
+  // 按组件类型规范化
+  if (componentType === 'chart') {
+    return {
+      extracted: {
+        suggestedTitle: String(extracted.suggestedTitle || ''),
+        suggestedType: ['bar', 'pie', 'line', 'dumbbell', 'stacked-bar', 'radar'].includes(extracted.suggestedType)
+          ? extracted.suggestedType : 'bar',
+        dataOptions: Array.isArray(extracted.dataOptions)
+          ? extracted.dataOptions.map(d => ({ label: String(d.label || ''), value: String(d.value || ''), _source: String(d._source || '') }))
+          : [],
+      },
+      _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
+      source: 'ai',
+    }
+  }
+
+  // componentType === 'text'
+  return {
+    extracted: {
+      rewrittenOptions: Array.isArray(extracted.rewrittenOptions)
+        ? extracted.rewrittenOptions.map(String).filter(s => s.trim()).slice(0, 5)
+        : [],
+    },
+    _meta: { extractedAt: new Date().toISOString(), model: 'deepseek-chat', sourcesUsed: withText.length },
+    source: 'ai',
+  }
+}
