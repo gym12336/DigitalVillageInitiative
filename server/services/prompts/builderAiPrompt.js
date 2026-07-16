@@ -147,11 +147,40 @@ line 完整输出：
   }
 }
 
+### datatable（数据表）
+用户已经手动定义了列名和每行第一列的标识值。你需要根据这些信息，从材料中查找对应数据并填入每行的空白单元格。
+
+输入格式：
+- columns: ["列名1", "列名2", ...]
+- rows: [["行标识", "已有值或空", ...], ...]
+
+任务：
+1. 用每行第一列的值作为匹配键，在材料中搜索对应的数据
+2. 按列名语义匹配：理解每一列需要什么类型的数据（如"产量"→找产量数字，"收入"→找收入金额）
+3. 找到的数据填入对应行对应列的单元格
+4. 找不到的保留空字符串 ""
+5. 第一列为空的行不处理，返回原样
+
+只在材料中搜索实际存在的数据，不要编造。
+
+输出格式：
+{
+  "extracted": {
+    "rows": [
+      ["行标识", "列2的值", "列3的值", ...],
+      ...
+    ]
+  }
+}
+
+行数和顺序必须与输入完全一致。
+
 ## 规则
 - 只提取材料中实际存在的数据，不编造
 - 数值保留原始精度
 - _source 字段记录数据来源文件名
-- 如果材料中没有对应类型的数据，返回空数组`;
+- 如果材料中没有对应类型的数据，返回空数组
+- 对于 datatable：必须先理解列名语义再按行标识匹配，搜不到的数据填空串`;
 
 /**
  * @param {'chart'|'text'} componentType
@@ -178,4 +207,33 @@ export function buildExtractUserPrompt(componentType, materials, chartType, inte
   }
 
   return `${header}${intentLine}\n\n材料内容：\n\n${materialTexts}`;
+}
+
+/**
+ * @param {string[]} columns - 列名数组
+ * @param {string[][]} rows - 已有数据行
+ * @param {Array<{name:string, rawText:string}>} materials
+ */
+export function buildExtractDatatableUserPrompt(columns, rows, materials) {
+  const materialTexts = materials
+    .filter(m => m.rawText || m.text)
+    .map(m => `### 文件：${m.name}\n${(m.rawText || m.text || '').slice(0, 6000)}`)
+    .join('\n\n');
+
+  const header = `组件类型：datatable\n列名：${columns.join(', ')}`;
+
+  const activeRows = rows.filter(r => {
+    const key = (r[0] || '').trim()
+    return key.length > 0
+  })
+
+  if (!activeRows.length) {
+    return `${header}\n当前数据：所有行第一列均为空，无需填充\n\n材料内容：\n\n${materialTexts}`;
+  }
+
+  const rowsText = activeRows.map(r =>
+    `[${r.map(c => `"${c || ''}"`).join(', ')}]`
+  ).join('\n');
+
+  return `${header}\n当前数据（第一列为行标识，其余列为待填充或已有值）：\n${rowsText}\n\n材料内容：\n\n${materialTexts}`;
 }
