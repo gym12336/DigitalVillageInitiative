@@ -11,6 +11,9 @@ const MAX_ZOOM = 19
 const FLY_DURATION = 2500
 
 export async function createScene(container, opts) {
+  // 0. 交互模式：'edit' | 'preview'，默认 'preview'（向后兼容）
+  const interactionMode = opts.interactionMode || 'preview'
+
   // 1. 密钥校验
   if (!opts.amapJsKey) {
     const err = { type: 'no-amap-key', reason: '高德 JS API Key 未配置' }
@@ -47,6 +50,13 @@ export async function createScene(container, opts) {
   let _onMarkerPlaced = null
   let _onMarkerDragged = null
   let _mapClickListener = null
+
+  // -- 编辑态 click 兑底状态（mousedown+mouseup 手写组合）--
+  let _downState = null               // { lng, lat, ts }
+  let _lastDragEndTs = 0
+  let _placementMouseDownHandler = null
+  let _placementMouseUpHandler = null
+  let _placementDragEndHandler = null
 
   try {
     const { lng, lat } = opts
@@ -122,8 +132,10 @@ export async function createScene(container, opts) {
       _circleAdded = true
     }
 
-    // 7. 2.5s 飞入动画
-    map.setZoomAndCenter(zoom, [lng, lat], false, FLY_DURATION)
+    // 7. 飞入动画：仅预览态有 2.5s 过渡；编辑态直接以最终位姿落位
+    if (interactionMode !== 'edit') {
+      map.setZoomAndCenter(zoom, [lng, lat], false, FLY_DURATION)
+    }
 
     // 8. ResizeObserver
     if (typeof ResizeObserver !== 'undefined') {
@@ -137,7 +149,8 @@ export async function createScene(container, opts) {
     const controller = {
       flyTo(targetLng, targetLat) {
         if (_destroyed || !map) return
-        map.setZoomAndCenter(map.getZoom(), [targetLng, targetLat], false, FLY_DURATION)
+        const duration = interactionMode === 'edit' ? 0 : FLY_DURATION
+        map.setZoomAndCenter(map.getZoom(), [targetLng, targetLat], false, duration)
         if (textMarker) textMarker.setPosition([targetLng, targetLat])
         if (circleObj) circleObj.setCenter([targetLng, targetLat])
       },
@@ -193,7 +206,8 @@ export async function createScene(container, opts) {
         let overlay = null
         let hoverTimer = null
 
-        if (child && child.type) {
+        // 编辑态不创建 hover 弹窗、不绑 mouseover/mouseout
+        if (interactionMode !== 'edit' && child && child.type) {
           overlay = new window.AMap.CustomOverlay(
             `<div class="m3d-marker-popup" style="
               background:#fff;
@@ -285,18 +299,65 @@ export async function createScene(container, opts) {
 
       onMarkerPlaced(callback) {
         _onMarkerPlaced = callback
-        // 注册/注销地图点击监听
-        if (_mapClickListener) {
-          map.off('click', _mapClickListener)
-          _mapClickListener = null
-        }
-        if (callback && map) {
-          _mapClickListener = (e) => {
-            if (_placementMode && _onMarkerPlaced) {
-              _onMarkerPlaced({ lng: e.lnglat.lng, lat: e.lnglat.lat })
-            }
+        if (!map) return
+
+        // 按 interactionMode 分流：编辑态用 mousedown+mouseup 兑底，预览态用 click
+        if (interactionMode === 'edit') {
+          // 先清理旧监听器
+          if (_placementMouseDownHandler) {
+            map.off('mousedown', _placementMouseDownHandler)
+            _placementMouseDownHandler = null
           }
-          map.on('click', _mapClickListener)
+          if (_placementMouseUpHandler) {
+            map.off('mouseup', _placementMouseUpHandler)
+            _placementMouseUpHandler = null
+          }
+          if (_placementDragEndHandler) {
+            map.off('dragend', _placementDragEndHandler)
+            _placementDragEndHandler = null
+          }
+
+          if (callback) {
+            _placementMouseDownHandler = (e) => {
+              _downState = {
+                lng: e.lnglat.lng,
+                lat: e.lnglat.lat,
+                ts: performance.now(),
+              }
+            }
+            _placementMouseUpHandler = (e) => {
+              if (!_placementMode) return
+              if (!_downState) return
+              const dLng = Math.abs(e.lnglat.lng - _downState.lng)
+              const dLat = Math.abs(e.lnglat.lat - _downState.lat)
+              const dt = performance.now() - _downState.ts
+              const sinceDragEnd = performance.now() - _lastDragEndTs
+              if (dLng + dLat < 0.00001 && dt < 300 && sinceDragEnd > 300) {
+                _onMarkerPlaced && _onMarkerPlaced({ lng: e.lnglat.lng, lat: e.lnglat.lat })
+              }
+              _downState = null
+            }
+            _placementDragEndHandler = () => {
+              _lastDragEndTs = performance.now()
+            }
+            map.on('mousedown', _placementMouseDownHandler)
+            map.on('mouseup', _placementMouseUpHandler)
+            map.on('dragend', _placementDragEndHandler)
+          }
+        } else {
+          // 预览态：保留 click 事件（现状）
+          if (_mapClickListener) {
+            map.off('click', _mapClickListener)
+            _mapClickListener = null
+          }
+          if (callback) {
+            _mapClickListener = (e) => {
+              if (_placementMode && _onMarkerPlaced) {
+                _onMarkerPlaced({ lng: e.lnglat.lng, lat: e.lnglat.lat })
+              }
+            }
+            map.on('click', _mapClickListener)
+          }
         }
       },
 

@@ -58,16 +58,16 @@
           v-html="stageHtml"
         ></div>
 
-        <!-- Map3D 组件覆盖层 -->
+        <!-- Map3D 组件覆盖层：向内收 6px 露出组件框可选中的边缘 -->
         <div
           v-for="c in map3dComponents"
           :key="'m3d-' + c.id"
           :style="{
             position: 'absolute',
-            left: (c.x * state.zoom) + 'px',
-            top: (c.y * state.zoom) + 'px',
-            width: (c.width * state.zoom) + 'px',
-            height: (c.height * state.zoom) + 'px',
+            left: ((c.x + 6) * state.zoom) + 'px',
+            top: ((c.y + 6) * state.zoom) + 'px',
+            width: ((c.width - 12) * state.zoom) + 'px',
+            height: ((c.height - 12) * state.zoom) + 'px',
             zIndex: 1,
             pointerEvents: 'none',
           }"
@@ -348,6 +348,11 @@ const map3dComponents = computed(() =>
 
 function goBack() { router.push(props.dossierId ? `/builder?dossierId=${props.dossierId}` : '/builder') }
 function addToCanvas(type) {
+  // 单页仅允许 1 个 3D 地图组件
+  if (type === 'map-3d' && state.components.some(c => c.type === 'map-3d')) {
+    alert('每页仅可添加 1 个 3D 地图组件')
+    return
+  }
   const cx = state.pageWidth / 2 - 200
   const cy = state.pageHeight / 2 - 150
   addComponentAt(type, cx + Math.random() * 200, cy + Math.random() * 150)
@@ -1017,7 +1022,7 @@ onUnmounted(() => {
 }
 
 /* ============ Stage ============ */
-.ec-stage-wrap { margin: 0 auto; }
+.ec-stage-wrap { margin: 0 auto; position: relative; }
 .ec-stage {
   transform-origin: 0 0;
   position: relative;

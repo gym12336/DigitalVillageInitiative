@@ -25,15 +25,6 @@ vi.mock('@/modules/builder/editor/map3d/amapScene.js', () => ({
   }),
 }))
 
-// Stub amapStatic
-vi.mock('@/modules/builder/editor/map3d/amapStatic.js', () => ({
-  buildStaticMapUrl: vi.fn(({ lng, lat, zoom, width, height, key }) =>
-    key ? `https://restapi.amap.com/v3/staticmap?location=${lng},${lat}&zoom=${zoom}&size=${width}*${height}` : ''
-  ),
-  clampZoom: vi.fn((z) => Math.min(18, Math.max(15, z || 17))),
-  computeDragTarget: vi.fn(() => ({ lng: 100, lat: 23 })),
-}))
-
 // Stub mapConfig
 vi.mock('@/modules/builder/editor/map3d/mapConfig.js', () => ({
   getAmapJsKey: vi.fn(() => 'test-js-key'),
@@ -68,7 +59,6 @@ function makeComponent(overrides = {}) {
       filterCity: '',
       showRangeCircle: true,
       rangeRadius: 500,
-      thumbnailZoom: 17,
       markers: [],
       ...overrides,
     },
@@ -84,27 +74,80 @@ describe('Map3DComponent - edit mode', () => {
     expect(w.text()).toContain('请在属性面板输入村庄名')
   })
 
-  it('renders <img> with static map URL when located', async () => {
+  it('renders 3D scene container when located in edit mode', async () => {
     const comp = makeComponent({ centerLng: 100, centerLat: 23, villageName: '竹塘村' })
     const w = mount(Map3DComponent, {
       props: { component: comp, mode: 'edit' },
     })
     await nextTick()
-    const img = w.find('img')
-    expect(img.exists()).toBe(true)
-    expect(img.attributes('src')).toContain('restapi.amap.com')
+    // 编辑态已定位 → 应渲染 cesium 容器，不再渲染静态缩略图
+    const container = w.find('.m3d-cesium-container')
+    expect(container.exists()).toBe(true)
+    // 不应有 img 标签
+    expect(w.find('img').exists()).toBe(false)
   })
 
-  it('shows placeholder when image fails', async () => {
+  it('calls createScene with interactionMode: edit when located', async () => {
+    const comp = makeComponent({ centerLng: 100, centerLat: 23, villageName: '竹塘村' })
+    mount(Map3DComponent, {
+      props: { component: comp, mode: 'edit' },
+    })
+    await nextTick()
+    await nextTick()
+    const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
+    expect(createScene).toHaveBeenCalled()
+    // Check interactionMode was passed
+    const callArgs = createScene.mock.calls[createScene.mock.calls.length - 1]
+    expect(callArgs[1].interactionMode).toBe('edit')
+  })
+
+  it('calls setPlacementMode(true) when _placementMode is set in edit mode', async () => {
     const comp = makeComponent({ centerLng: 100, centerLat: 23 })
     const w = mount(Map3DComponent, {
       props: { component: comp, mode: 'edit' },
     })
     await nextTick()
-    const img = w.find('img')
-    await img.trigger('error')
     await nextTick()
-    expect(w.text()).toContain('缩略图暂不可用')
+    const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
+    const result = await createScene.mock.results[createScene.mock.results.length - 1].value
+
+    comp._placementMode = true
+    await nextTick()
+    await nextTick()
+    expect(result.setPlacementMode).toHaveBeenCalledWith(true)
+  })
+
+  it('destroys scene when isLocated changes from true to false (user clears village)', async () => {
+    const comp = makeComponent({ centerLng: 100, centerLat: 23, villageName: '竹塘村' })
+    mount(Map3DComponent, {
+      props: { component: comp, mode: 'edit' },
+    })
+    await nextTick()
+    await nextTick()
+    const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
+    const result = await createScene.mock.results[createScene.mock.results.length - 1].value
+
+    // Clear coordinates — simulates user clearing village name
+    comp.props.centerLng = null
+    comp.props.centerLat = null
+    await nextTick()
+    await nextTick()
+    expect(result.destroy).toHaveBeenCalled()
+  })
+
+  it('shows error overlay when init fails in edit mode', async () => {
+    const comp = makeComponent({ centerLng: 100, centerLat: 23 })
+    const w = mount(Map3DComponent, {
+      props: { component: comp, mode: 'edit' },
+    })
+    await nextTick()
+    // 初始状态无错误
+    expect(w.find('.m3d-error-overlay').exists()).toBe(false)
+    // 手动触发错误状态
+    await w.setData({ errorState: 'init-failed', errorMessage: '3D 渲染初始化失败' })
+    await nextTick()
+    expect(w.find('.m3d-error-overlay').exists()).toBe(true)
+    expect(w.text()).toContain('3D 渲染初始化失败')
   })
 })
 

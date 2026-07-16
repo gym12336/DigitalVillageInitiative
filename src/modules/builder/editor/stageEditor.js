@@ -156,9 +156,17 @@ export function getSelected() {
   return state.components.find(c => c.id === state.selectedId) || null
 }
 
+function sanitizeForSave(components) {
+  return JSON.parse(JSON.stringify(components, (key, val) => {
+    // 剔除 _ 前缀的瞬态字段（例如 _placementMode）
+    if (typeof key === 'string' && key.startsWith('_')) return undefined
+    return val
+  }))
+}
+
 export function save(key = 'builder-save') {
   const data = {
-    components: JSON.parse(JSON.stringify(state.components)),
+    components: sanitizeForSave(state.components),
     pageWidth: state.pageWidth,
     pageHeight: state.pageHeight,
     pageBackground: state.pageBackground,
@@ -196,7 +204,7 @@ export function load(key = 'builder-save') {
  */
 export async function saveToDB(dossierId, type) {
   const payload = JSON.stringify({
-    components: JSON.parse(JSON.stringify(state.components)),
+    components: sanitizeForSave(state.components),
     pageWidth: state.pageWidth,
     pageHeight: state.pageHeight,
     pageBackground: state.pageBackground,

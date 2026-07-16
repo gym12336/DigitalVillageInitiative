@@ -6,41 +6,8 @@
       <span class="m3d-placeholder-text">请在属性面板输入村庄名</span>
     </div>
 
-    <!-- 编辑态：已定位 → 高德静态图缩略图 -->
-    <div
-      v-else-if="mode === 'edit' && isLocated && !imageFailed"
-      class="m3d-static-wrapper"
-      @pointerdown="onPanStart"
-      @pointermove="onPanMove"
-      @pointerup="onPanEnd"
-      @pointercancel="onPanCancel"
-      @wheel.prevent="onWheel"
-    >
-      <img
-        ref="activeImgRef"
-        :src="activeImgSrc"
-        :style="activeImgStyle"
-        class="m3d-static-img"
-        draggable="false"
-        @error="onActiveImgError"
-      />
-      <img
-        ref="pendingImgRef"
-        :src="pendingImgSrc"
-        class="m3d-static-img m3d-static-img--pending"
-        @load="onPendingImgLoad"
-        @error="onPendingImgError"
-      />
-    </div>
-
-    <!-- 编辑态：图片加载失败 → 灰色占位 + 村名 -->
-    <div v-else-if="mode === 'edit' && imageFailed" class="m3d-placeholder">
-      <span class="m3d-placeholder-icon">&#x1F5BC;</span>
-      <span class="m3d-placeholder-text">缩略图暂不可用{{ comp.props.villageName ? ' · ' + comp.props.villageName : '' }}</span>
-    </div>
-
-    <!-- 预览态：AMap 3D 场景容器 -->
-    <div v-else-if="mode === 'preview'" ref="cesiumContainer" class="m3d-cesium-container"></div>
+    <!-- 已定位：编辑态 + 预览态共用 AMap 3D 场景容器 -->
+    <div v-else ref="cesiumContainer" class="m3d-cesium-container"></div>
 
     <!-- 错误状态 -->
     <div v-if="errorState" class="m3d-error-overlay">
@@ -52,9 +19,8 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { buildStaticMapUrl, clampZoom, computeDragTarget } from './amapStatic.js'
-import { getAmapJsKey, getAmapWebKey, getAmapSecurityJsCode } from './mapConfig.js'
-import { state as editorState, pushHistory } from '../stageEditor.js'
+import { getAmapJsKey, getAmapSecurityJsCode } from './mapConfig.js'
+import { pushHistory } from '../stageEditor.js'
 
 let _markerIdCounter = 0
 function generateMarkerId() {
@@ -71,222 +37,36 @@ const isLocated = computed(() => comp.value.props.centerLng != null && comp.valu
 
 const rootRef = ref(null)
 const cesiumContainer = ref(null)
-const activeImgRef = ref(null)
-const pendingImgRef = ref(null)
 
-const imageFailed = ref(false)
 const errorState = ref(null)
 const errorMessage = ref('')
 
 let sceneController = null
-let zoomDebounceTimer = null
-let _currentTransformX = 0
-let _currentTransformY = 0
-let _currentTransformScale = 1
 
-// -- 编辑态：请求 2× CSS 尺寸（保持宽高比），拖动时 CSS transform 偏移不露白边 --
-const thumbImgWidth = computed(() => {
-  const cssW = comp.value.width || 640
-  const cssH = comp.value.height || 420
-  const ratio = cssW / cssH
-  const rawW = Math.round(cssW * 2)
-  const rawH = Math.round(cssH * 2)
-  if (rawW > 1024 && rawW >= rawH) return 1024
-  if (rawH > 1024) return Math.round(1024 * ratio)
-  return rawW
-})
-const thumbImgHeight = computed(() => {
-  const cssW = comp.value.width || 640
-  const cssH = comp.value.height || 420
-  const ratio = cssW / cssH
-  const rawW = Math.round(cssW * 2)
-  const rawH = Math.round(cssH * 2)
-  if (rawW > 1024 && rawW >= rawH) return Math.round(1024 / ratio)
-  if (rawH > 1024) return 1024
-  return rawH
-})
-
-const staticMapUrlBase = computed(() => {
-  const p = comp.value.props
-  if (!isLocated.value) return ''
-  return buildStaticMapUrl({
-    lng: p.centerLng,
-    lat: p.centerLat,
-    zoom: clampZoom(p.thumbnailZoom),
-    width: thumbImgWidth.value,
-    height: thumbImgHeight.value,
-    key: getAmapWebKey(),
-  })
-})
-
-const activeImgSrc = ref('')
-const pendingImgSrc = ref('')
-
-// 当坐标/zoom 变化时，触发新请求
-watch(staticMapUrlBase, (newUrl) => {
-  if (!newUrl) {
-    activeImgSrc.value = ''
-    return
-  }
-  // 首次加载（无旧图）→ 立即请求，不等去抖
-  if (!activeImgSrc.value) {
-    activeImgSrc.value = newUrl
-    return
-  }
-  // 已有旧图 → 去抖后预加载新图
-  clearTimeout(zoomDebounceTimer)
-  zoomDebounceTimer = setTimeout(() => {
-    pendingImgSrc.value = newUrl
-  }, 300)
-}, { immediate: true, flush: 'post' })
-
-// 缩略图初始加载
+// -- 生命周期：编辑态 + 预览态统一走 AMap 3D 场景 --
 onMounted(() => {
-  window.addEventListener('keydown', onWindowKeyDown)
-  if (props.mode === 'edit') return
-  if (props.mode !== 'preview') return
   if (!isLocated.value) return
   initAmapScene()
 })
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', onWindowKeyDown)
-  clearTimeout(zoomDebounceTimer)
-  cancelPan()
   if (sceneController) {
     sceneController.destroy()
     sceneController = null
   }
 })
 
-// -- 双图切换逻辑 --
-function onPendingImgLoad() {
-  activeImgSrc.value = pendingImgSrc.value
-  pendingImgSrc.value = ''
-  _currentTransformX = 0
-  _currentTransformY = 0
-  _currentTransformScale = 1
-  imageFailed.value = false
-  if (activeImgRef.value) {
-    activeImgRef.value.style.transform = ''
+// isLocated 变化：定位 → 初始化场景；清空 → 销毁场景
+// flush: 'post' 确保 v-else 分支已渲染、cesiumContainer ref 可用
+watch(isLocated, (v) => {
+  if (v && !sceneController) {
+    initAmapScene()
+  } else if (!v && sceneController) {
+    sceneController.destroy()
+    sceneController = null
   }
-}
+}, { flush: 'post' })
 
-function onPendingImgError() {
-  pendingImgSrc.value = ''
-}
-
-function onActiveImgError() {
-  imageFailed.value = true
-}
-
-const activeImgStyle = computed(() => {
-  if (_currentTransformX === 0 && _currentTransformY === 0 && _currentTransformScale === 1) return {}
-  return {
-    transform: `translate(${_currentTransformX}px, ${_currentTransformY}px) scale(${_currentTransformScale})`,
-  }
-})
-
-// -- 拖动交互 --
-const isPanning = ref(false)
-let panState = null
-
-function onPanStart(e) {
-  if (e.button !== 0) return
-  const p = comp.value.props
-  if (p.centerLng == null || p.centerLat == null) return
-  panState = {
-    startClientX: e.clientX,
-    startClientY: e.clientY,
-    startLng: p.centerLng,
-    startLat: p.centerLat,
-    startZoom: p.thumbnailZoom ?? 17,
-    pointerId: e.pointerId,
-  }
-  try { e.target.setPointerCapture(e.pointerId) } catch (_) {}
-  isPanning.value = true
-  e.stopPropagation()
-}
-
-function onPanMove(e) {
-  if (!panState) return
-  const stageZoom = editorState.zoom || 1
-  const dxCanvas = (e.clientX - panState.startClientX) / stageZoom
-  const dyCanvas = (e.clientY - panState.startClientY) / stageZoom
-  _currentTransformX = dxCanvas
-  _currentTransformY = dyCanvas
-  if (activeImgRef.value) {
-    activeImgRef.value.style.transform = `translate(${dxCanvas}px, ${dyCanvas}px)`
-  }
-}
-
-function cancelPan() {
-  _currentTransformX = 0
-  _currentTransformY = 0
-  if (activeImgRef.value) activeImgRef.value.style.transform = ''
-  if (panState && activeImgRef.value) {
-    try { activeImgRef.value.releasePointerCapture(panState.pointerId) } catch (_) {}
-  }
-  panState = null
-  isPanning.value = false
-}
-
-function onPanEnd(e) {
-  if (!panState) return
-  const stageZoom = editorState.zoom || 1
-  const dxCanvas = (e.clientX - panState.startClientX) / stageZoom
-  const dyCanvas = (e.clientY - panState.startClientY) / stageZoom
-  const dxScreen = e.clientX - panState.startClientX
-  const dyScreen = e.clientY - panState.startClientY
-  const distSq = dxScreen * dxScreen + dyScreen * dyScreen
-  if (distSq < 9) {
-    cancelPan()
-    return
-  }
-  const { lng, lat } = computeDragTarget(panState.startLng, panState.startLat, panState.startZoom, dxCanvas, dyCanvas)
-  comp.value.props.centerLng = lng
-  comp.value.props.centerLat = lat
-  cancelPan()
-  pushHistory()
-}
-
-function onPanCancel() {
-  cancelPan()
-}
-
-// -- 缩放交互（滚轮）--
-function onWheel(e) {
-  const p = comp.value.props
-  const currentZoom = p.thumbnailZoom ?? 17
-  const delta = e.deltaY > 0 ? -1 : 1
-  const newZoom = clampZoom(currentZoom + delta)
-
-  // 即时 CSS scale 反馈
-  if (newZoom !== currentZoom) {
-    _currentTransformScale = Math.pow(2, newZoom - currentZoom)
-    if (activeImgRef.value) {
-      activeImgRef.value.style.transform =
-        `translate(${_currentTransformX}px, ${_currentTransformY}px) scale(${_currentTransformScale})`
-    }
-  }
-
-  // 300ms debounce → 落地到 props → 触发新请求
-  clearTimeout(zoomDebounceTimer)
-  zoomDebounceTimer = setTimeout(() => {
-    if (p.thumbnailZoom !== newZoom) {
-      p.thumbnailZoom = newZoom
-      pushHistory()
-    }
-  }, 300)
-}
-
-function onWindowKeyDown(e) {
-  if (panState && e.key === 'Escape') {
-    cancelPan()
-  }
-}
-
-// -- 预览态：AMap 3D --
 async function initAmapScene() {
   if (!cesiumContainer.value) return
 
@@ -313,6 +93,7 @@ async function initAmapScene() {
       villageName: p.villageName || '',
       amapJsKey: jsKey,
       amapSecurityJsCode: securityJsCode,
+      interactionMode: props.mode,
       onError: (err) => {
         if (err.type === 'no-amap-key') {
           errorState.value = 'no-amap-key'
@@ -383,11 +164,12 @@ function retry() {
   initAmapScene()
 }
 
-// -- 预览态 watchers --
+// -- watchers（编辑态 + 预览态通用，去掉 mode === 'preview' 守卫）--
+
 watch(
   () => [comp.value.props.centerLng, comp.value.props.centerLat],
   ([newLng, newLat]) => {
-    if (props.mode === 'preview' && sceneController && newLng != null && newLat != null) {
+    if (sceneController && newLng != null && newLat != null) {
       sceneController.flyTo(newLng, newLat)
       sceneController.setLabel(comp.value.props.villageName || '')
     }
@@ -397,7 +179,7 @@ watch(
 watch(
   () => [comp.value.props.showRangeCircle, comp.value.props.rangeRadius],
   ([show, radius]) => {
-    if (props.mode === 'preview' && sceneController) {
+    if (sceneController) {
       sceneController.setRangeCircle(show, radius)
     }
   }
@@ -406,7 +188,7 @@ watch(
 watch(
   () => comp.value.props.villageName,
   (val) => {
-    if (props.mode === 'preview' && sceneController) {
+    if (sceneController) {
       sceneController.setLabel(val)
     }
   }
@@ -416,7 +198,7 @@ watch(
 watch(
   () => comp.value.props.markers,
   (newMarkers) => {
-    if (props.mode !== 'preview' || !sceneController) return
+    if (!sceneController) return
     // 简单策略：全量同步（标记数量少，性能影响可忽略）
     sceneController.clearMarkers()
     ;(newMarkers || []).forEach(m => sceneController.addMarker(m))
@@ -427,7 +209,7 @@ watch(
 watch(
   () => comp.value._placementMode,
   (enabled) => {
-    if (props.mode !== 'preview' || !sceneController) return
+    if (!sceneController) return
     sceneController.setPlacementMode(!!enabled)
   },
   { immediate: true }
@@ -472,37 +254,6 @@ const rootStyle = computed(() => ({
 .m3d-cesium-container {
   width: 100%;
   height: 100%;
-}
-
-.m3d-static-wrapper {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  overflow: hidden;
-  border-radius: 12px;
-  cursor: grab;
-  touch-action: none;
-}
-
-.m3d-static-img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: fill;
-  border-radius: 0;
-  pointer-events: none;
-  user-select: none;
-}
-
-.m3d-static-img:first-child {
-  pointer-events: auto;
-}
-
-.m3d-static-img--pending {
-  position: absolute;
-  left: 0;
-  top: 0;
-  visibility: hidden;
 }
 
 .m3d-error-overlay {
