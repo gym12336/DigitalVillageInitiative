@@ -54,11 +54,26 @@
           <div class="aif-field">
             <label>选择数据项</label>
           </div>
-          <div v-for="(item, i) in items" :key="i" class="aif-item">
+          <!-- sankey：跳过勾选，显示数据预览 -->
+          <div v-if="isSankey" class="aif-sankey-preview">
+            <div class="aif-field">
+              <label>已提取 {{ items.length }} 条流向数据</label>
+            </div>
+            <div v-for="(item, i) in items.slice(0, 10)" :key="i" class="aif-sankey-row">
+              <span class="aif-sankey-node aif-sankey-source">{{ item.source }}</span>
+              <span class="aif-sankey-arrow">→</span>
+              <span class="aif-sankey-node aif-sankey-target">{{ item.target }}</span>
+              <span class="aif-sankey-value">{{ item.value }}</span>
+            </div>
+            <div v-if="items.length > 10" class="aif-hint">...还有 {{ items.length - 10 }} 条</div>
+          </div>
+
+          <!-- 其余图表：勾选列表 -->
+          <div v-else v-for="(item, i) in items" :key="i" class="aif-item">
             <label class="aif-check">
               <input type="checkbox" v-model="item._checked" />
               <span class="aif-label">{{ item.label }}</span>
-              <span class="aif-value">{{ item.value }}</span>
+              <span class="aif-value">{{ item.value || item.start + ' → ' + item.end || (item.values || []).join(', ') }}</span>
               <span v-if="item._source" class="aif-source">{{ item._source }}</span>
             </label>
           </div>
@@ -111,7 +126,7 @@
       <div v-if="!loading" class="aif-footer">
         <button class="aif-btn aif-btn--cancel" @click="$emit('close')">取消</button>
         <button class="aif-btn aif-btn--apply" :disabled="checkedCount === 0" @click="onApply">
-          填入 {{ checkedCount }} 项
+          {{ isSankey ? '填入全部 ' + checkedCount + ' 条' : '填入 ' + checkedCount + ' 项' }}
         </button>
       </div>
     </div>
@@ -125,6 +140,54 @@ import { extractForComponent, generateText } from '../services/aiDataPipeline.js
 const CHART_TYPE_LABELS = {
   bar: '柱状图', pie: '饼图', line: '折线图', 'stacked-bar': '堆叠柱状图',
   dumbbell: '哑铃图', 'trend-badge': '涨跌徽标', radar: '雷达图', sankey: '桑基图',
+}
+
+// 每种图表类型的 CSV 表头（字符串数组），stacked-bar/radar 用函数动态生成
+const CSV_HEADERS = {
+  bar: ['label', 'value'],
+  pie: ['label', 'value'],
+  line: ['label', 'value'],
+  'stacked-bar': null,  // 动态：从第一条数据的 values 长度推算
+  dumbbell: ['label', 'start', 'end'],
+  'trend-badge': ['label', 'value', 'change'],
+  radar: null,           // 动态：从第一条数据的 values 长度推算
+  sankey: ['source', 'target', 'value'],
+}
+
+// 跳过勾选的图表类型 — 生成后直接填入全部数据
+const SKIP_CHECKBOX = new Set(['sankey'])
+
+function toCsv(chartType, options) {
+  if (!options || !options.length) return ''
+  const headerDef = CSV_HEADERS[chartType]
+  let headers
+  if (headerDef) {
+    headers = headerDef
+  } else if (chartType === 'stacked-bar') {
+    const n = options[0].values ? options[0].values.length : 2
+    headers = ['label', ...Array.from({ length: n }, (_, i) => `系列${i + 1}`)]
+  } else if (chartType === 'radar') {
+    const n = options[0].values ? options[0].values.length : 5
+    headers = ['label', ...Array.from({ length: n }, (_, i) => `维度${i + 1}`)]
+  } else {
+    headers = ['label', 'value']
+  }
+  function esc(v) { const s = String(v || ''); return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s }
+  const rows = [headers.join(',')]
+  for (const o of options) {
+    if (chartType === 'sankey') {
+      rows.push(`${esc(o.source)},${esc(o.target)},${esc(o.value)}`)
+    } else if (chartType === 'stacked-bar' || chartType === 'radar') {
+      rows.push([esc(o.label), ...(o.values || []).map(esc)].join(','))
+    } else if (chartType === 'dumbbell') {
+      rows.push(`${esc(o.label)},${esc(o.start)},${esc(o.end)}`)
+    } else if (chartType === 'trend-badge') {
+      rows.push(`${esc(o.label)},${esc(o.value)},${esc(o.change)}`)
+    } else {
+      rows.push(`${esc(o.label)},${esc(o.value)}`)
+    }
+  }
+  return rows.join('\n')
 }
 
 const props = defineProps({
@@ -151,8 +214,11 @@ const checkedCount = computed(() => {
   if (props.componentType === 'text') {
     return selectedIndex.value >= 0 ? 1 : 0
   }
+  if (isSankey.value) return items.value.length  // sankey 自动计为全选
   return items.value.filter(item => item._checked).length
 })
+
+const isSankey = computed(() => props.chartType === 'sankey')
 
 watch(() => props.visible, (v) => {
   if (!v) return
@@ -223,23 +289,12 @@ async function onGenerate() {
 
 function onApply() {
   if (props.componentType === 'chart') {
-    const checked = items.value.filter(d => d._checked)
+    const checked = isSankey.value ? items.value : items.value.filter(d => d._checked)
     if (!checked.length) return
-    function csvEscape(v) {
-      const s = String(v || '')
-      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-        return `"${s.replace(/"/g, '""')}"`
-      }
-      return s
-    }
-    const csvRows = ['label,value']
-    checked.forEach(d => {
-      csvRows.push(`${csvEscape(d.label)},${csvEscape(d.value)}`)
-    })
     emit('apply', {
       title: suggestedTitle.value,
       chartType: suggestedType.value,
-      csvText: csvRows.join('\n'),
+      csvText: toCsv(props.chartType, checked),
       dataOptions: checked,
     })
   } else {
@@ -289,7 +344,7 @@ function onApply() {
 .aif-check:hover { border-color: #dde4ea; }
 .aif-check input[type="checkbox"] { width: auto; accent-color: #2c7da0; }
 .aif-label { font-weight: 500; font-size: 0.82rem; min-width: 60px; }
-.aif-value { font-size: 0.82rem; color: #2c7da0; font-weight: 600; }
+.aif-value { font-size: 0.82rem; color: #2c7da0; font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aif-source { font-size: 0.68rem; color: #a0b4c4; margin-left: auto; }
 .aif-text-preview { font-size: 0.8rem; color: #333; line-height: 1.5; flex: 1; }
 .aif-intent-input {
@@ -342,4 +397,16 @@ function onApply() {
 }
 .aif-btn--apply:hover { background: #245a73; }
 .aif-btn--apply:disabled { background: #a0b4c4; cursor: not-allowed; }
+.aif-sankey-preview { margin-bottom: 0.8rem; }
+.aif-sankey-row {
+  display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.35rem 0.5rem; margin-bottom: 0.25rem;
+  border-radius: 6px; background: #f8fafb;
+  font-size: 0.78rem;
+}
+.aif-sankey-node { font-weight: 500; }
+.aif-sankey-source { color: #2c7da0; }
+.aif-sankey-target { color: #16a34a; }
+.aif-sankey-arrow { color: #8ea3b2; font-size: 0.7rem; }
+.aif-sankey-value { margin-left: auto; color: #333; font-weight: 600; }
 </style>
