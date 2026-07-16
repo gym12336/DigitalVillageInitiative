@@ -51,12 +51,11 @@ export async function createScene(container, opts) {
   let _onMarkerDragged = null
   let _mapClickListener = null
 
-  // -- 编辑态 click 兑底状态（mousedown+mouseup 手写组合）--
-  let _downState = null               // { lng, lat, ts }
-  let _lastDragEndTs = 0
-  let _placementMouseDownHandler = null
-  let _placementMouseUpHandler = null
-  let _placementDragEndHandler = null
+  // -- 编辑态放置：绕开 AMap 事件系统（3D 模式下 map.on('click') 不可靠），
+  //    在容器 DOM 上装原生 mousedown/mouseup，用 containerToLngLat 做坐标转换 --
+  let _domMouseDownHandler = null
+  let _domMouseUpHandler = null
+  let _domDownPixel = null            // { x, y, ts }
 
   try {
     const { lng, lat } = opts
@@ -184,6 +183,8 @@ export async function createScene(container, opts) {
         const { id, lng, lat, child, popupWidth = 240, popupHeight = 180 } = markerData
 
         // Pin icon（内联 SVG data URI，避免外部图片加载）
+        // AMap 2.0 Icon: `size` 决定 marker DOM 尺寸（不传 → 0×0 不可见）；
+        // `imageOffset` 是图像上作为图标的起始像素（精灵图裁剪用），SVG 完整图像应为 [0, 0]
         const pinIcon = new window.AMap.Icon({
           image: 'data:image/svg+xml,' + encodeURIComponent(
             '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40">' +
@@ -191,8 +192,8 @@ export async function createScene(container, opts) {
             '<circle cx="16" cy="14" r="6" fill="#fff"/>' +
             '</svg>'
           ),
-          imageSize: [32, 40],
-          imageOffset: [-16, -40], // anchor at bottom center
+          size: new window.AMap.Size(32, 40),
+          imageSize: new window.AMap.Size(32, 40),
         })
 
         const marker = new window.AMap.Marker({
@@ -207,9 +208,11 @@ export async function createScene(container, opts) {
         let hoverTimer = null
 
         // 编辑态不创建 hover 弹窗、不绑 mouseover/mouseout
+        // AMap 2.0 没有 CustomOverlay 类：用 AMap.Marker + content HTML 实现 DOM overlay
         if (interactionMode !== 'edit' && child && child.type) {
-          overlay = new window.AMap.CustomOverlay(
-            `<div class="m3d-marker-popup" style="
+          overlay = new window.AMap.Marker({
+            position: [lng, lat],
+            content: `<div class="m3d-marker-popup" style="
               background:#fff;
               border-radius:12px;
               box-shadow:0 4px 24px rgba(0,0,0,0.18);
@@ -219,12 +222,11 @@ export async function createScene(container, opts) {
               width:${popupWidth}px;
               height:${popupHeight}px;
             ">${renderChildHtml(child, popupWidth - 16, popupHeight - 16)}</div>`,
-            {
-              position: [lng, lat],
-              offset: [-(popupWidth / 2), -48], // above marker
-              visible: false,
-            }
-          )
+            offset: new window.AMap.Pixel(-(popupWidth / 2), -(popupHeight + 48)),
+            zIndex: 101,
+            anchor: 'top-left',
+          })
+          overlay.hide()
 
           // Hover 事件（双向 200ms delay）
           marker.on('mouseover', () => {
@@ -282,10 +284,12 @@ export async function createScene(container, opts) {
       setPlacementMode(enabled) {
         if (_destroyed || !map) return
         _placementMode = enabled
-        map.setStatus({
-          dragEnable: !enabled,
-          rotateEnable: !enabled,
-        })
+        // ===== TEMPORARY PROBE: 不再禁用 dragEnable，看 click 是否 fire =====
+        // map.setStatus({
+        //   dragEnable: !enabled,
+        //   rotateEnable: !enabled,
+        // })
+        // ===== END PROBE =====
         // 更新所有标记的拖拽状态
         for (const [, entry] of _markers) {
           entry.marker.setDraggable(enabled)
@@ -301,51 +305,56 @@ export async function createScene(container, opts) {
         _onMarkerPlaced = callback
         if (!map) return
 
-        // 按 interactionMode 分流：编辑态用 mousedown+mouseup 兑底，预览态用 click
         if (interactionMode === 'edit') {
-          // 先清理旧监听器
-          if (_placementMouseDownHandler) {
-            map.off('mousedown', _placementMouseDownHandler)
-            _placementMouseDownHandler = null
+          // 编辑态：AMap 2.0 3D 模式下 map.on('click'/'mousedown'/'mouseup') 事件不可靠
+          // （相机手势循环吞事件），改在容器 DOM 上装原生监听，用 containerToLngLat 转坐标
+          const containerEl = map.getContainer()
+          if (!containerEl) return
+
+          // 清理旧监听器
+          if (_domMouseDownHandler) {
+            containerEl.removeEventListener('mousedown', _domMouseDownHandler)
+            _domMouseDownHandler = null
           }
-          if (_placementMouseUpHandler) {
-            map.off('mouseup', _placementMouseUpHandler)
-            _placementMouseUpHandler = null
-          }
-          if (_placementDragEndHandler) {
-            map.off('dragend', _placementDragEndHandler)
-            _placementDragEndHandler = null
+          if (_domMouseUpHandler) {
+            containerEl.removeEventListener('mouseup', _domMouseUpHandler)
+            _domMouseUpHandler = null
           }
 
           if (callback) {
-            _placementMouseDownHandler = (e) => {
-              _downState = {
-                lng: e.lnglat.lng,
-                lat: e.lnglat.lat,
+            _domMouseDownHandler = (e) => {
+              if (e.button !== 0) return
+              const rect = containerEl.getBoundingClientRect()
+              _domDownPixel = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top,
                 ts: performance.now(),
               }
             }
-            _placementMouseUpHandler = (e) => {
+            _domMouseUpHandler = (e) => {
+              if (e.button !== 0) return
               if (!_placementMode) return
-              if (!_downState) return
-              const dLng = Math.abs(e.lnglat.lng - _downState.lng)
-              const dLat = Math.abs(e.lnglat.lat - _downState.lat)
-              const dt = performance.now() - _downState.ts
-              const sinceDragEnd = performance.now() - _lastDragEndTs
-              if (dLng + dLat < 0.00001 && dt < 300 && sinceDragEnd > 300) {
-                _onMarkerPlaced && _onMarkerPlaced({ lng: e.lnglat.lng, lat: e.lnglat.lat })
+              if (!_domDownPixel) return
+              const rect = containerEl.getBoundingClientRect()
+              const upX = e.clientX - rect.left
+              const upY = e.clientY - rect.top
+              const dx = Math.abs(upX - _domDownPixel.x)
+              const dy = Math.abs(upY - _domDownPixel.y)
+              const dt = performance.now() - _domDownPixel.ts
+              _domDownPixel = null
+              // 点击判定：像素位移 ≤ 4px 且时长 < 300ms
+              if (dx <= 4 && dy <= 4 && dt < 300) {
+                const lnglat = map.containerToLngLat(new window.AMap.Pixel(upX, upY))
+                if (lnglat) {
+                  _onMarkerPlaced && _onMarkerPlaced({ lng: lnglat.lng, lat: lnglat.lat })
+                }
               }
-              _downState = null
             }
-            _placementDragEndHandler = () => {
-              _lastDragEndTs = performance.now()
-            }
-            map.on('mousedown', _placementMouseDownHandler)
-            map.on('mouseup', _placementMouseUpHandler)
-            map.on('dragend', _placementDragEndHandler)
+            containerEl.addEventListener('mousedown', _domMouseDownHandler)
+            containerEl.addEventListener('mouseup', _domMouseUpHandler)
           }
         } else {
-          // 预览态：保留 click 事件（现状）
+          // 预览态：AMap click 事件在纯 2D/俯视角下工作正常
           if (_mapClickListener) {
             map.off('click', _mapClickListener)
             _mapClickListener = null

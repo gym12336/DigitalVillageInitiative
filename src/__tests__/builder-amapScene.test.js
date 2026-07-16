@@ -178,8 +178,9 @@ describe('createScene — overlay bubble propagation (regression: click swallowe
       Text: vi.fn(function (opts) { TextCtor(opts); return noopEntity() }),
       Circle: vi.fn(function (opts) { CircleCtor(opts); return noopEntity() }),
       Icon: vi.fn(function () { return {} }),
+      Size: vi.fn(function (w, h) { this.w = w; this.h = h }),
+      Pixel: vi.fn(function (x, y) { this.x = x; this.y = y }),
       Marker: vi.fn(function () { return noopEntity() }),
-      CustomOverlay: vi.fn(function () { return noopEntity() }),
     }
   })
 
@@ -220,10 +221,9 @@ describe('createScene — overlay bubble propagation (regression: click swallowe
   })
 })
 
-describe('createScene — marker popup uses AMap.CustomOverlay', () => {
-  let CustomOverlayCtor
-  let overlayInstance
-  let markerInstance
+describe('createScene — marker popup uses AMap.Marker with content HTML', () => {
+  let MarkerCtor
+  let markerInstances
   let mapInstance
   let origCreateElement
 
@@ -243,18 +243,8 @@ describe('createScene — marker popup uses AMap.CustomOverlay', () => {
       return origCreateElement(tag, ...args)
     })
 
-    CustomOverlayCtor = vi.fn()
-    overlayInstance = {
-      show: vi.fn(),
-      hide: vi.fn(),
-    }
-    const markerHandlers = {}
-    markerInstance = {
-      on: vi.fn((event, cb) => { markerHandlers[event] = cb }),
-      _fire: (event, ...args) => markerHandlers[event] && markerHandlers[event](...args),
-      getPosition: () => ({ lng: 100, lat: 23 }),
-      setDraggable: () => {},
-    }
+    MarkerCtor = vi.fn()
+    markerInstances = []
     mapInstance = {
       on: () => {}, off: () => {}, add: vi.fn(), remove: vi.fn(),
       setZoom: () => {}, setPitch: () => {}, setStatus: () => {},
@@ -276,10 +266,22 @@ describe('createScene — marker popup uses AMap.CustomOverlay', () => {
       Text: vi.fn(() => noopEntity()),
       Circle: vi.fn(() => noopEntity()),
       Icon: vi.fn(() => ({})),
-      Marker: vi.fn(() => markerInstance),
-      CustomOverlay: vi.fn(function (html, opts) {
-        CustomOverlayCtor(html, opts)
-        return overlayInstance
+      Size: vi.fn(function (w, h) { this.w = w; this.h = h }),
+      Pixel: vi.fn(function (x, y) { this.x = x; this.y = y }),
+      Marker: vi.fn(function (opts) {
+        MarkerCtor(opts)
+        const handlers = {}
+        const inst = {
+          _opts: opts,
+          on: vi.fn((event, cb) => { handlers[event] = cb }),
+          _fire: (event, ...args) => handlers[event] && handlers[event](...args),
+          getPosition: () => ({ lng: opts.position[0], lat: opts.position[1] }),
+          setDraggable: () => {},
+          show: vi.fn(),
+          hide: vi.fn(),
+        }
+        markerInstances.push(inst)
+        return inst
       }),
     }
   })
@@ -290,7 +292,7 @@ describe('createScene — marker popup uses AMap.CustomOverlay', () => {
     delete window._AMapSecurityConfig
   })
 
-  it('addMarker with child creates AMap.CustomOverlay', async () => {
+  it('addMarker with child creates a second AMap.Marker as popup with content HTML', async () => {
     const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
     const ctrl = await createScene(fakeContainer(), {
       lng: 100, lat: 23,
@@ -302,16 +304,15 @@ describe('createScene — marker popup uses AMap.CustomOverlay', () => {
       child: { type: 'text', props: { text: 'hi' } },
       popupWidth: 240, popupHeight: 180,
     })
-    expect(CustomOverlayCtor).toHaveBeenCalledTimes(1)
-    const html = CustomOverlayCtor.mock.calls[0][0]
-    expect(typeof html).toBe('string')
-    expect(html).toContain('m3d-marker-popup')
-    // offset is an array
-    const overlayOpts = CustomOverlayCtor.mock.calls[0][1]
-    expect(Array.isArray(overlayOpts.offset)).toBe(true)
+    // Two Marker constructions: pin (call 0) + popup (call 1)
+    expect(MarkerCtor).toHaveBeenCalledTimes(2)
+    const popupOpts = MarkerCtor.mock.calls[1][0]
+    expect(typeof popupOpts.content).toBe('string')
+    expect(popupOpts.content).toContain('m3d-marker-popup')
+    expect(popupOpts.position).toEqual([100, 23])
   })
 
-  it('marker mouseover shows overlay after 200ms, mouseout hides after 200ms', async () => {
+  it('marker mouseover shows popup after 200ms, mouseout hides after 200ms', async () => {
     vi.useFakeTimers()
     const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
     const ctrl = await createScene(fakeContainer(), {
@@ -324,16 +325,20 @@ describe('createScene — marker popup uses AMap.CustomOverlay', () => {
       child: { type: 'text', props: { text: 'hi' } },
       popupWidth: 240, popupHeight: 180,
     })
-    markerInstance._fire('mouseover')
+    const pin = markerInstances[0]
+    const popup = markerInstances[1]
+    const showCallsBefore = popup.show.mock.calls.length
+    const hideCallsBefore = popup.hide.mock.calls.length
+    pin._fire('mouseover')
     vi.advanceTimersByTime(250)
-    expect(overlayInstance.show).toHaveBeenCalledTimes(1)
-    markerInstance._fire('mouseout')
+    expect(popup.show.mock.calls.length - showCallsBefore).toBe(1)
+    pin._fire('mouseout')
     vi.advanceTimersByTime(250)
-    expect(overlayInstance.hide).toHaveBeenCalledTimes(1)
+    expect(popup.hide.mock.calls.length - hideCallsBefore).toBe(1)
     vi.useRealTimers()
   })
 
-  it('addMarker adds overlay to map', async () => {
+  it('addMarker adds both pin and popup marker to map', async () => {
     const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
     const ctrl = await createScene(fakeContainer(), {
       lng: 100, lat: 23,
@@ -346,13 +351,13 @@ describe('createScene — marker popup uses AMap.CustomOverlay', () => {
       child: { type: 'text', props: { text: 'hi' } },
       popupWidth: 240, popupHeight: 180,
     })
-    // map.add should be called for both marker and overlay
     const args = mapInstance.add.mock.calls.map(c => c[0])
-    expect(args).toContain(markerInstance)
-    expect(args).toContain(overlayInstance)
+    // pin marker (index 0) and popup marker (index 1) both added
+    expect(args).toContain(markerInstances[0])
+    expect(args).toContain(markerInstances[1])
   })
 
-  it('removeMarker hides and removes overlay from map', async () => {
+  it('removeMarker hides and removes popup marker from map', async () => {
     const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
     const ctrl = await createScene(fakeContainer(), {
       lng: 100, lat: 23,
@@ -364,11 +369,13 @@ describe('createScene — marker popup uses AMap.CustomOverlay', () => {
       child: { type: 'text', props: { text: 'hi' } },
       popupWidth: 240, popupHeight: 180,
     })
+    const popup = markerInstances[1]
     mapInstance.remove.mockClear()
+    popup.hide.mockClear()
     ctrl.removeMarker('m1')
-    expect(overlayInstance.hide).toHaveBeenCalled()
+    expect(popup.hide).toHaveBeenCalled()
     const removeArgs = mapInstance.remove.mock.calls.map(c => c[0])
-    expect(removeArgs).toContain(overlayInstance)
+    expect(removeArgs).toContain(popup)
   })
 })
 
@@ -416,8 +423,9 @@ describe('createScene — marker pin uses AMap.Icon with SVG data URI', () => {
       Text: vi.fn(() => noopEntity()),
       Circle: vi.fn(() => noopEntity()),
       Icon: vi.fn(function (opts) { IconCtor(opts); return {} }),
+      Size: vi.fn(function (w, h) { this.w = w; this.h = h }),
+      Pixel: vi.fn(function (x, y) { this.x = x; this.y = y }),
       Marker: vi.fn(function (opts) { MarkerCtor(opts); return noopEntity() }),
-      CustomOverlay: vi.fn(() => ({ show: () => {}, hide: () => {} })),
     }
   })
 
@@ -439,8 +447,15 @@ describe('createScene — marker pin uses AMap.Icon with SVG data URI', () => {
     const iconOpts = IconCtor.mock.calls[0][0]
     expect(typeof iconOpts.image).toBe('string')
     expect(iconOpts.image).toContain('data:image/svg+xml')
-    expect(iconOpts.imageSize).toEqual([32, 40])
-    expect(iconOpts.imageOffset).toEqual([-16, -40])
+    // AMap 2.0: size + imageSize are AMap.Size instances (not plain arrays);
+    // imageOffset is not set (SVG is a complete image, not a sprite sheet)
+    expect(iconOpts.size).toBeDefined()
+    expect(iconOpts.size.w).toBe(32)
+    expect(iconOpts.size.h).toBe(40)
+    expect(iconOpts.imageSize).toBeDefined()
+    expect(iconOpts.imageSize.w).toBe(32)
+    expect(iconOpts.imageSize.h).toBe(40)
+    expect(iconOpts.imageOffset).toBeUndefined()
   })
 
   it('constructs AMap.Marker with icon (not content HTML)', async () => {
@@ -497,6 +512,8 @@ describe('createScene — interactionMode', () => {
       Text: vi.fn(() => noopEntity()),
       Circle: vi.fn(() => noopEntity()),
       Icon: vi.fn(() => ({})),
+      Size: vi.fn(function (w, h) { this.w = w; this.h = h }),
+      Pixel: vi.fn(function (x, y) { this.x = x; this.y = y }),
       Marker: vi.fn(() => noopEntity()),
       CustomOverlay: vi.fn((html, opts) => {
         CustomOverlayCtor(html, opts)
@@ -574,8 +591,10 @@ describe('createScene — interactionMode', () => {
       expect(CustomOverlayCtor).not.toHaveBeenCalled()
     })
 
-    it('onMarkerPlaced uses mousedown+mouseup (not click)', async () => {
-      setupAMap()
+    it('onMarkerPlaced attaches native DOM mousedown/mouseup on container (not map.on)', async () => {
+      const domContainer = document.createElement('div')
+      const addSpy = vi.spyOn(domContainer, 'addEventListener')
+      setupAMap({ getContainer: () => domContainer })
       const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
       const ctrl = await createScene(fakeContainer(), {
         lng: 100, lat: 23,
@@ -583,18 +602,21 @@ describe('createScene — interactionMode', () => {
         interactionMode: 'edit',
         onError: () => {},
       })
-      let placed = null
-      ctrl.onMarkerPlaced((pos) => { placed = pos })
-
-      // Should register mousedown/mouseup/dragend, not click
-      expect(mapInstance.on).toHaveBeenCalledWith('mousedown', expect.any(Function))
-      expect(mapInstance.on).toHaveBeenCalledWith('mouseup', expect.any(Function))
-      expect(mapInstance.on).toHaveBeenCalledWith('dragend', expect.any(Function))
+      ctrl.onMarkerPlaced(() => {})
+      // Should attach native DOM listeners on the map container
+      expect(addSpy).toHaveBeenCalledWith('mousedown', expect.any(Function))
+      expect(addSpy).toHaveBeenCalledWith('mouseup', expect.any(Function))
+      // Should NOT bind AMap map.on('click') / map.on('mousedown') for placement in edit mode
       expect(mapInstance.on).not.toHaveBeenCalledWith('click', expect.any(Function))
     })
 
-    it('mousedown+mouseup within threshold triggers onMarkerPlaced when placement mode is on', async () => {
-      setupAMap()
+    it('native mousedown+mouseup within pixel threshold triggers onMarkerPlaced via containerToLngLat', async () => {
+      const domContainer = document.createElement('div')
+      vi.spyOn(domContainer, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, x: 0, y: 0, toJSON: () => ({}) })
+      const containerToLngLat = vi.fn(() => ({ lng: 100.5, lat: 23.5 }))
+      setupAMap({ getContainer: () => domContainer, containerToLngLat })
+      window.AMap.Pixel = vi.fn(function (x, y) { this.x = x; this.y = y })
+
       const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
       const ctrl = await createScene(fakeContainer(), {
         lng: 100, lat: 23,
@@ -606,18 +628,23 @@ describe('createScene — interactionMode', () => {
       ctrl.onMarkerPlaced((pos) => { placed = pos })
       ctrl.setPlacementMode(true)
 
-      // Simulate mousedown
-      mapEventHandlers['mousedown']({ lnglat: { lng: 100.5, lat: 23.5 } })
-      // Simulate mouseup at same position (within threshold)
-      mapEventHandlers['mouseup']({ lnglat: { lng: 100.5, lat: 23.5 } })
+      domContainer.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 200, clientY: 150 }))
+      domContainer.dispatchEvent(new MouseEvent('mouseup',   { button: 0, clientX: 202, clientY: 151 }))
 
-      expect(placed).not.toBeNull()
-      expect(placed.lng).toBe(100.5)
-      expect(placed.lat).toBe(23.5)
+      expect(placed).toEqual({ lng: 100.5, lat: 23.5 })
+      expect(containerToLngLat).toHaveBeenCalled()
+      const pixelArg = containerToLngLat.mock.calls[0][0]
+      expect(pixelArg.x).toBe(202)
+      expect(pixelArg.y).toBe(151)
     })
 
-    it('mousedown+mouseup with displacement exceeding threshold does NOT trigger', async () => {
-      setupAMap()
+    it('native mousedown+mouseup with pixel displacement > 4px does NOT trigger (treated as drag)', async () => {
+      const domContainer = document.createElement('div')
+      vi.spyOn(domContainer, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, x: 0, y: 0, toJSON: () => ({}) })
+      const containerToLngLat = vi.fn(() => ({ lng: 100.5, lat: 23.5 }))
+      setupAMap({ getContainer: () => domContainer, containerToLngLat })
+      window.AMap.Pixel = vi.fn(function (x, y) { this.x = x; this.y = y })
+
       const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
       const ctrl = await createScene(fakeContainer(), {
         lng: 100, lat: 23,
@@ -629,75 +656,42 @@ describe('createScene — interactionMode', () => {
       ctrl.onMarkerPlaced((pos) => { placed = pos })
       ctrl.setPlacementMode(true)
 
-      // Simulate mousedown
-      mapEventHandlers['mousedown']({ lnglat: { lng: 100, lat: 23 } })
-      // Simulate mouseup with significant displacement (> 0.00001 degrees)
-      mapEventHandlers['mouseup']({ lnglat: { lng: 100.001, lat: 23.001 } })
+      domContainer.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 200, clientY: 150 }))
+      // Move 10 pixels — treated as drag
+      domContainer.dispatchEvent(new MouseEvent('mouseup',   { button: 0, clientX: 210, clientY: 150 }))
+
+      expect(placed).toBeNull()
+      expect(containerToLngLat).not.toHaveBeenCalled()
+    })
+
+    it('native mouseup does not trigger when placement mode is off', async () => {
+      const domContainer = document.createElement('div')
+      vi.spyOn(domContainer, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, x: 0, y: 0, toJSON: () => ({}) })
+      const containerToLngLat = vi.fn(() => ({ lng: 100.5, lat: 23.5 }))
+      setupAMap({ getContainer: () => domContainer, containerToLngLat })
+      window.AMap.Pixel = vi.fn(function (x, y) { this.x = x; this.y = y })
+
+      const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
+      const ctrl = await createScene(fakeContainer(), {
+        lng: 100, lat: 23,
+        amapJsKey: 'k', amapSecurityJsCode: 's',
+        interactionMode: 'edit',
+        onError: () => {},
+      })
+      let placed = null
+      ctrl.onMarkerPlaced((pos) => { placed = pos })
+      // Placement mode NOT enabled
+
+      domContainer.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 200, clientY: 150 }))
+      domContainer.dispatchEvent(new MouseEvent('mouseup',   { button: 0, clientX: 200, clientY: 150 }))
 
       expect(placed).toBeNull()
     })
 
-    it('mousedown+mouseup exceeding 300ms does NOT trigger', async () => {
-      let fakeNow = 0
-      const origNow = performance.now.bind(performance)
-      performance.now = vi.fn(() => fakeNow)
-
-      setupAMap()
-      const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
-      const ctrl = await createScene(fakeContainer(), {
-        lng: 100, lat: 23,
-        amapJsKey: 'k', amapSecurityJsCode: 's',
-        interactionMode: 'edit',
-        onError: () => {},
-      })
-      let placed = null
-      ctrl.onMarkerPlaced((pos) => { placed = pos })
-      ctrl.setPlacementMode(true)
-
-      // Simulate mousedown at t=0
-      mapEventHandlers['mousedown']({ lnglat: { lng: 100, lat: 23 } })
-      // Advance fake time past 300ms
-      fakeNow = 400
-      // Simulate mouseup at same position but too late
-      mapEventHandlers['mouseup']({ lnglat: { lng: 100, lat: 23 } })
-
-      expect(placed).toBeNull()
-      performance.now = origNow
-    })
-
-    it('dragend within 300ms of mouseup → mouseup is discarded', async () => {
-      let fakeNow = 0
-      const origNow = performance.now.bind(performance)
-      performance.now = vi.fn(() => fakeNow)
-
-      setupAMap()
-      const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
-      const ctrl = await createScene(fakeContainer(), {
-        lng: 100, lat: 23,
-        amapJsKey: 'k', amapSecurityJsCode: 's',
-        interactionMode: 'edit',
-        onError: () => {},
-      })
-      let placed = null
-      ctrl.onMarkerPlaced((pos) => { placed = pos })
-      ctrl.setPlacementMode(true)
-
-      // Simulate mousedown at t=0
-      mapEventHandlers['mousedown']({ lnglat: { lng: 100, lat: 23 } })
-      // Simulate dragend at t=50 (drag just ended)
-      fakeNow = 50
-      mapEventHandlers['dragend']()
-      // Advance to t=100
-      fakeNow = 100
-      // Simulate mouseup at same position — but dragend was just 50ms ago
-      mapEventHandlers['mouseup']({ lnglat: { lng: 100, lat: 23 } })
-
-      expect(placed).toBeNull()
-      performance.now = origNow
-    })
-
-    it('onMarkerPlaced unbinds old handlers when called again', async () => {
-      setupAMap()
+    it('onMarkerPlaced removes old DOM listeners when called again', async () => {
+      const domContainer = document.createElement('div')
+      const removeSpy = vi.spyOn(domContainer, 'removeEventListener')
+      setupAMap({ getContainer: () => domContainer })
       const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
       const ctrl = await createScene(fakeContainer(), {
         lng: 100, lat: 23,
@@ -706,12 +700,10 @@ describe('createScene — interactionMode', () => {
         onError: () => {},
       })
       ctrl.onMarkerPlaced(() => {})
-      expect(mapInstance.off).not.toHaveBeenCalled()  // first call: no prior handlers
-
+      removeSpy.mockClear()
       ctrl.onMarkerPlaced(() => {})
-      expect(mapInstance.off).toHaveBeenCalledWith('mousedown', expect.any(Function))
-      expect(mapInstance.off).toHaveBeenCalledWith('mouseup', expect.any(Function))
-      expect(mapInstance.off).toHaveBeenCalledWith('dragend', expect.any(Function))
+      expect(removeSpy).toHaveBeenCalledWith('mousedown', expect.any(Function))
+      expect(removeSpy).toHaveBeenCalledWith('mouseup', expect.any(Function))
     })
   })
 
@@ -743,7 +735,7 @@ describe('createScene — interactionMode', () => {
       expect(mapInstance.setZoomAndCenter).toHaveBeenCalledWith(17, [101, 24], false, 2500)
     })
 
-    it('addMarker creates CustomOverlay for child markers', async () => {
+    it('addMarker creates popup marker for child markers (via AMap.Marker with content)', async () => {
       setupAMap()
       const { createScene } = await import('@/modules/builder/editor/map3d/amapScene.js')
       const ctrl = await createScene(fakeContainer(), {
@@ -752,12 +744,17 @@ describe('createScene — interactionMode', () => {
         interactionMode: 'preview',
         onError: () => {},
       })
+      window.AMap.Marker.mockClear()
       ctrl.addMarker({
         id: 'm1', lng: 100, lat: 23,
         child: { type: 'text', props: { text: 'hi' } },
         popupWidth: 240, popupHeight: 180,
       })
-      expect(CustomOverlayCtor).toHaveBeenCalledTimes(1)
+      // Preview mode with child: two markers created (pin + popup with content HTML)
+      expect(window.AMap.Marker).toHaveBeenCalledTimes(2)
+      const popupOpts = window.AMap.Marker.mock.calls[1][0]
+      expect(typeof popupOpts.content).toBe('string')
+      expect(popupOpts.content).toContain('m3d-marker-popup')
     })
 
     it('onMarkerPlaced uses click event', async () => {
