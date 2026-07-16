@@ -21,10 +21,10 @@ export function makeBuilderAiRouter(db, secret) {
     }
   })
 
-  // 从档案材料中为指定组件类型做深度提取。body: { dossierId, componentType }
+  // 从档案材料中为指定组件类型做深度提取。body: { dossierId, componentType, chartType?, intent? }
   router.post('/extract', async (req, res, next) => {
     try {
-      const { dossierId, componentType } = req.body || {}
+      const { dossierId, componentType, chartType, intent } = req.body || {}
       if (!dossierId) throw httpError(400, '缺少 dossierId')
       if (!componentType) throw httpError(400, '缺少 componentType')
 
@@ -33,7 +33,10 @@ export function makeBuilderAiRouter(db, secret) {
       const dossier = dossierSvc.getForUser(db, req.user, String(dossierId))
       const materials = dossier?.collected?.materials || []
 
-      const result = await extractForComponent(String(componentType), materials)
+      const result = await extractForComponent(String(componentType), materials, {
+        chartType: chartType || undefined,
+        intent: intent || undefined,
+      })
       res.json(result)
     } catch (e) {
       next(e)

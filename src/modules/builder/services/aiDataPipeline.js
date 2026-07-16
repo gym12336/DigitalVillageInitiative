@@ -12,22 +12,31 @@ function cacheKey(dossierId, componentType) {
 
 /**
  * 从档案材料中为指定组件类型提取结构化数据。
- * 结果缓存至会话，同一场编辑只跑一次。
+ * 结果缓存至会话，同一场编辑只跑一次（仅无 intent 时缓存）。
  * @param {string} dossierId
  * @param {'chart'|'text'} componentType
+ * @param {object} [opts]
+ * @param {string} [opts.chartType] - 图表子类型
+ * @param {string} [opts.intent] - 用户意图
  * @returns {Promise<{extracted: object, _meta: object, source: string, error?: string}>}
  */
-export async function extractForComponent(dossierId, componentType) {
+export async function extractForComponent(dossierId, componentType, opts = {}) {
   const key = cacheKey(dossierId, componentType)
-  if (_cache.has(key)) return _cache.get(key)
+  // 有 intent 时不走缓存（每次意图不同）
+  if (!opts.intent && _cache.has(key)) return _cache.get(key)
 
   try {
     const result = await request('/api/builder-ai/extract', {
       method: 'POST',
-      body: { dossierId, componentType },
+      body: {
+        dossierId,
+        componentType,
+        chartType: opts.chartType || undefined,
+        intent: opts.intent || undefined,
+      },
     })
-    // 只缓存成功结果，error/empty 不缓存（允许重试）
-    if (result.source === 'ai') {
+    // 只缓存无 intent 的成功结果
+    if (!opts.intent && result.source === 'ai') {
       _cache.set(key, result)
     }
     return result

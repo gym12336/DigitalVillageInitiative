@@ -1189,6 +1189,7 @@
     <AiFillSelector
       :dossier-id="dossierId"
       :component-type="comp?.type || ''"
+      :chart-type="comp?.props?.chartType || 'bar'"
       :visible="showAiFill"
       @close="showAiFill = false"
       @apply="onAiFillApply"

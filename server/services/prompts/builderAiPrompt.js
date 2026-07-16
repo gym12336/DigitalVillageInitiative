@@ -24,40 +24,6 @@ export function buildIndexUserPrompt(rawText, fileName) {
 ${rawText.slice(0, 8000)}`;
 }
 
-// —— 深度提取 Prompt ——
-
-export const EXTRACT_SYSTEM = `你是一个结构化数据提取助手。根据用户提供的材料内容和目标组件类型，从材料中提取可用于填充该组件的结构化数据。
-
-输出严格的 JSON 格式，不要输出任何其他内容。
-
-## 组件类型与提取目标
-
-### chart（图表）
-提取可用于图表展示的数值数据：
-{
-  "extracted": {
-    "suggestedTitle": "图表标题",
-    "suggestedType": "bar|pie|line|dumbbell",
-    "dataOptions": [
-      { "label": "数据项名称", "value": "数值或文本", "_source": "来源文件名" }
-    ]
-  }
-}
-
-### text（文本）
-根据材料内容生成可用的文本段落：
-{
-  "extracted": {
-    "rewrittenOptions": ["选项1的完整文本", "选项2的完整文本", "选项3的完整文本"]
-  }
-}
-
-## 规则
-- 只提取材料中实际存在的数据，不编造
-- 数值保留原始精度
-- _source 字段记录数据来源文件名
-- 如果材料中没有对应类型的数据，返回空数组`;
-
 // —— 意图驱动文本生成 Prompt ——
 
 export const GENERATE_TEXT_SYSTEM = `你是一个乡村实践成果文案撰写助手。用户会描述他们想要什么样的文本内容，你需要根据档案材料中的真实信息，生成 3 个不同风格/角度的文本方案。
@@ -89,15 +55,74 @@ export function buildGenerateTextUserPrompt(intent, materials) {
 
 // —— 深度提取 Prompt ——
 
-export function buildExtractUserPrompt(componentType, materials) {
+export const EXTRACT_SYSTEM = `你是一个结构化数据提取助手。根据用户提供的材料内容和目标组件类型，从材料中提取可用于填充该组件的结构化数据。
+
+输出严格的 JSON 格式，不要输出任何其他内容。
+
+## 组件类型与提取目标
+
+### chart（图表）
+根据指定的图表类型，提取对应格式的数据。支持的图表类型及 CSV 格式：
+
+- **bar**（柱状图）: "label,value" — 类别名,数值
+- **pie**（饼图）: "label,value" — 类别名,数值
+- **line**（折线图）: "label,value" — 类别名,数值
+- **stacked-bar**（堆叠柱状图）: "label,系列1,系列2,系列3" — 类别名,多个系列的数值
+- **dumbbell**（哑铃图）: "label,start,end" — 对比项,起始值,结束值（用于前后对比）
+- **trend-badge**（涨跌徽标）: "label,value,change" — 指标名,当前值,变化幅度（如 +12.5%）
+- **radar**（雷达图）: "label,维度1,维度2,维度3,维度4,维度5" — 对比对象,5个维度的得分或数值（0-100）
+- **sankey**（桑基图）: "source,target,value" — 来源,去向,流量值（资金/资源流向）
+
+每种图表只输出对应格式的数据：
+{
+  "extracted": {
+    "suggestedTitle": "图表标题",
+    "suggestedType": "用户指定的图表类型",
+    "dataOptions": [
+      { "label": "...", "value": "...", "_source": "来源文件名" }
+    ]
+  }
+}
+
+如果用户提供了意图描述，优先根据意图筛选材料中的相关数据。
+
+### text（文本）
+根据材料内容生成可用的文本段落：
+{
+  "extracted": {
+    "rewrittenOptions": ["选项1", "选项2", "选项3"]
+  }
+}
+
+## 规则
+- 只提取材料中实际存在的数据，不编造
+- 数值保留原始精度
+- _source 字段记录数据来源文件名
+- 如果材料中没有对应类型的数据，返回空数组`;
+
+/**
+ * @param {'chart'|'text'} componentType
+ * @param {Array<{name:string, rawText:string}>} materials
+ * @param {'bar'|'pie'|'line'|'stacked-bar'|'dumbbell'|'trend-badge'|'radar'|'sankey'} [chartType]
+ * @param {string} [intent] - 可选的用户意图描述
+ */
+export function buildExtractUserPrompt(componentType, materials, chartType, intent) {
   const materialTexts = materials
-    .filter(m => m.rawText)
-    .map(m => `### 文件：${m.name}\n${m.rawText.slice(0, 6000)}`)
+    .filter(m => m.rawText || m.text)
+    .map(m => `### 文件：${m.name}\n${(m.rawText || m.text || '').slice(0, 6000)}`)
     .join('\n\n');
 
+  const header = componentType === 'chart'
+    ? `组件类型：chart（${chartType || 'bar'}）`
+    : `组件类型：${componentType}`;
+
+  const intentLine = intent && intent.trim()
+    ? `\n用户意图：${intent.trim()}`
+    : '';
+
   if (!materialTexts.trim()) {
-    return `组件类型：${componentType}\n材料：无可用文本内容`;
+    return `${header}${intentLine}\n材料：无可用文本内容`;
   }
 
-  return `组件类型：${componentType}\n\n材料内容：\n\n${materialTexts}`;
+  return `${header}${intentLine}\n\n材料内容：\n\n${materialTexts}`;
 }

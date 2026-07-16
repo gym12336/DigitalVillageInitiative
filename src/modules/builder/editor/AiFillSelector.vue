@@ -8,8 +8,8 @@
       </div>
 
       <!-- Loading -->
-      <div v-if="loading" class="aif-body aif-loading">
-        正在从档案材料中提取数据...
+      <div v-if="loading || generating" class="aif-body aif-loading">
+        {{ componentType === 'text' ? '正在生成文本方案...' : '正在从档案材料中提取数据...' }}
       </div>
 
       <!-- Error -->
@@ -17,28 +17,39 @@
         <p>{{ error }}</p>
       </div>
 
-      <!-- Chart: empty (no data) -->
-      <div v-else-if="componentType === 'chart' && !items.length" class="aif-body aif-empty">
-        <p>暂无可提取的数据</p>
+      <!-- Chart: empty (no data yet — show generate UI) -->
+      <div v-else-if="componentType === 'chart' && !items.length && !generating" class="aif-body">
+        <div class="aif-chart-type-label">
+          图表类型：<strong>{{ chartTypeLabel }}</strong>
+          <span class="aif-hint">（在属性面板中修改）</span>
+        </div>
+
+        <div class="aif-field">
+          <label>描述你想要的数据内容</label>
+          <textarea
+            v-model="intent"
+            class="aif-intent-input"
+            rows="3"
+            placeholder="例如：近三年各村茶叶产量对比、帮扶前后各项指标变化"
+          ></textarea>
+        </div>
+        <button
+          class="aif-generate-btn"
+          @click="onGenerateChart"
+        >
+          ✨ 生成
+        </button>
       </div>
 
-      <!-- Data items -->
+      <!-- Chart: has results -->
       <div v-else class="aif-body">
         <template v-if="componentType === 'chart'">
+          <div class="aif-chart-type-label">
+            图表类型：<strong>{{ chartTypeLabel }}</strong>
+          </div>
           <div class="aif-field">
             <label>图表标题</label>
             <input type="text" v-model="suggestedTitle" />
-          </div>
-          <div class="aif-field">
-            <label>图表类型</label>
-            <select v-model="suggestedType">
-              <option value="bar">柱状图</option>
-              <option value="pie">饼图</option>
-              <option value="line">折线图</option>
-              <option value="dumbbell">哑铃图</option>
-              <option value="stacked-bar">堆叠柱状图</option>
-              <option value="radar">雷达图</option>
-            </select>
           </div>
           <div class="aif-field">
             <label>选择数据项</label>
@@ -51,6 +62,13 @@
               <span v-if="item._source" class="aif-source">{{ item._source }}</span>
             </label>
           </div>
+          <button
+            class="aif-generate-btn aif-generate-btn--outline"
+            @click="onGenerateChart"
+            :disabled="generating"
+          >
+            {{ generating ? '⏳ 重新生成...' : '🔄 重新生成' }}
+          </button>
         </template>
 
         <template v-else-if="componentType === 'text'">
@@ -104,10 +122,16 @@
 import { ref, watch, computed } from 'vue'
 import { extractForComponent, generateText } from '../services/aiDataPipeline.js'
 
+const CHART_TYPE_LABELS = {
+  bar: '柱状图', pie: '饼图', line: '折线图', 'stacked-bar': '堆叠柱状图',
+  dumbbell: '哑铃图', 'trend-badge': '涨跌徽标', radar: '雷达图', sankey: '桑基图',
+}
+
 const props = defineProps({
   dossierId: { type: String, required: true },
   componentType: { type: String, required: true },
   visible: { type: Boolean, default: false },
+  chartType: { type: String, default: 'bar' },  // 从 PropertyPanel 传入
 })
 
 const emit = defineEmits(['close', 'apply'])
@@ -121,6 +145,8 @@ const suggestedType = ref('bar')
 const items = ref([])
 const selectedIndex = ref(-1)
 
+const chartTypeLabel = computed(() => CHART_TYPE_LABELS[props.chartType] || props.chartType || '柱状图')
+
 const checkedCount = computed(() => {
   if (props.componentType === 'text') {
     return selectedIndex.value >= 0 ? 1 : 0
@@ -128,46 +154,47 @@ const checkedCount = computed(() => {
   return items.value.filter(item => item._checked).length
 })
 
-watch(() => props.visible, async (v) => {
+watch(() => props.visible, (v) => {
   if (!v) return
   intent.value = ''
   selectedIndex.value = -1
-  // text 模式不自动加载，等用户输入意图
-  if (props.componentType === 'text') {
-    loading.value = false
-    error.value = ''
-    items.value = []
-    return
-  }
-
-  // chart 模式：自动提取
-  loading.value = true
+  loading.value = false
+  generating.value = false
   error.value = ''
   items.value = []
   suggestedTitle.value = ''
-  suggestedType.value = 'bar'
+  suggestedType.value = props.chartType || 'bar'
+  // chart 和 text 都等用户输入意图/点生成
+})
+
+async function onGenerateChart() {
+  generating.value = true
+  error.value = ''
+  items.value = []
 
   try {
-    const result = await extractForComponent(props.dossierId, props.componentType)
+    const result = await extractForComponent(props.dossierId, 'chart', {
+      chartType: props.chartType,
+      intent: intent.value.trim() || undefined,
+    })
     if (result.source === 'error') {
       error.value = result.error || 'AI 提取失败，请稍后重试'
       return
     }
-    if (result.source === 'empty') {
-      error.value = '暂无可提取的数据。请先在实践阶段上传文档或表格材料。'
+    if (result.source === 'empty' || !result.extracted) {
+      error.value = '暂无可提取的数据。请调整描述或先在实践阶段上传文档或表格材料。'
       return
     }
-
     const ex = result.extracted
     suggestedTitle.value = ex.suggestedTitle || ''
-    suggestedType.value = ex.suggestedType || 'bar'
+    suggestedType.value = props.chartType || ex.suggestedType || 'bar'
     items.value = (ex.dataOptions || []).map(d => ({ ...d, _checked: true }))
   } catch (e) {
     error.value = e?.message || '网络错误'
   } finally {
-    loading.value = false
+    generating.value = false
   }
-})
+}
 
 async function onGenerate() {
   if (!intent.value.trim() || generating.value) return
@@ -281,6 +308,12 @@ function onApply() {
 }
 .aif-generate-btn:hover:not(:disabled) { background: #245a73; }
 .aif-generate-btn:disabled { background: #a0b4c4; border-color: #a0b4c4; cursor: not-allowed; }
+.aif-generate-btn--outline {
+  background: transparent; color: #2c7da0; border: 1px solid #2c7da0;
+}
+.aif-generate-btn--outline:hover:not(:disabled) { background: rgba(44,125,160,0.06); color: #245a73; }
+.aif-chart-type-label { font-size: 0.85rem; color: #333; margin-bottom: 0.8rem; padding: 0.4rem 0.6rem; background: #f0f6f9; border-radius: 8px; }
+.aif-hint { font-size: 0.7rem; color: #a0b4c4; font-weight: 400; }
 .aif-options-section { border-top: 1px solid #eef2f6; padding-top: 0.8rem; }
 .aif-opt-num {
   width: 22px; height: 22px; border-radius: 50%;

@@ -84,6 +84,8 @@ function emptyExtract(source) {
  * @param {'chart'|'text'} componentType
  * @param {Array<{name:string, rawText:string, _index:object|null}>} materials
  * @param {object} [opts]
+ * @param {string} [opts.chartType] - 图表子类型（如 dumbbell / stacked-bar），text 忽略
+ * @param {string} [opts.intent] - 用户意图描述（优先于全量提取）
  * @param {Function} [opts.chatImpl] - 注入（测试用）
  * @returns {Promise<{extracted: object, _meta: object, source: string}>}
  */
@@ -99,13 +101,15 @@ export async function extractForComponent(componentType, materials = [], opts = 
   if (!withText.length) return emptyExtract('empty')
 
   const chatImpl = opts.chatImpl || chatJSON
+  const chartType = opts.chartType || 'bar'
+  const intent = opts.intent || ''
 
   let raw
   try {
     await bucket().acquire()
     raw = await chatImpl({
       system: EXTRACT_SYSTEM,
-      user: buildExtractUserPrompt(componentType, withText),
+      user: buildExtractUserPrompt(componentType, withText, chartType, intent),
       maxTokens: EXTRACT_MAX_TOKENS,
     })
   } catch (e) {
