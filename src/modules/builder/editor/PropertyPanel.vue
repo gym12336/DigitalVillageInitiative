@@ -31,7 +31,7 @@
           <span>{{ typeLabel(comp.type) }}</span>
           <div class="pp-title-actions">
             <button
-              v-if="['chart', 'text', 'timeline', 'map-3d'].includes(comp.type)"
+              v-if="!editingChild && ['chart', 'text', 'timeline', 'map-3d'].includes(comp.type)"
               class="pp-ai-btn"
               @click="showAiFill = true"
               :title="comp.type === 'map-3d' ? 'AI 从档案材料中搜索地点事件' : 'AI 从档案材料中提取数据填充'"
@@ -1191,8 +1191,8 @@
 
     <AiFillSelector
       :dossier-id="dossierId"
-      :component-type="comp?.type || ''"
-      :chart-type="comp?.props?.chartType || 'bar'"
+      :component-type="aiFillComponentType"
+      :chart-type="aiFillChartType"
       :materials="materials"
       :visible="showAiFill"
       @close="showAiFill = false"
@@ -1579,22 +1579,22 @@ function removeDatatableRow(comp, ri) {
 // -- AI fill & polish handlers --
 
 function onAiFillApply(data) {
-  if (!comp.value) return
+  const target = aiFillTarget.value
+  if (!target) return
 
-  if (comp.value.type === 'chart') {
-    comp.value.props.title = data.title || comp.value.props.title
-    comp.value.props.chartType = data.chartType || comp.value.props.chartType
-    comp.value.props.csvText = data.csvText || comp.value.props.csvText
-  } else if (comp.value.type === 'text') {
-    comp.value.props.text = data.text || comp.value.props.text
-  } else if (comp.value.type === 'timeline') {
-    // 追加 AI 选中的事件到现有事件列表末尾
+  if (target.type === 'chart') {
+    target.props.title = data.title || target.props.title
+    target.props.chartType = data.chartType || target.props.chartType
+    target.props.csvText = data.csvText || target.props.csvText
+  } else if (target.type === 'text') {
+    target.props.text = data.text || target.props.text
+  } else if (target.type === 'timeline') {
     if (Array.isArray(data.events) && data.events.length) {
-      if (!Array.isArray(comp.value.props.events)) {
-        comp.value.props.events = []
+      if (!Array.isArray(target.props.events)) {
+        target.props.events = []
       }
       const sanitized = data.events.map(ev => ({ ...ev, child: null, popupWidth: ev.popupWidth || 280, popupHeight: ev.popupHeight || 200 }))
-      comp.value.props.events.push(...sanitized)
+      target.props.events.push(...sanitized)
     }
   }
   pushHistory()
