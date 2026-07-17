@@ -38,7 +38,7 @@ function onArticleClick(e) {
   const anchor = e.target.closest('a[href^="#"]')
   if (!anchor) return
   e.preventDefault()
-  const id = anchor.getAttribute('href').slice(1)
+  const id = decodeURIComponent(anchor.getAttribute('href').slice(1))
   const el = document.getElementById(id)
   if (el) {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
