@@ -282,7 +282,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回事件列表</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }} - 事件 {{ comp._selectedChildIndex + 1 }}</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }} - 事件 {{ comp._selectedChildIndex + 1 }}
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -392,6 +399,11 @@
                 <label>标题</label>
                 <input type="text" v-model="editingChild.props.title" />
               </div>
+              <button
+                class="pp-ai-fill-btn"
+                :disabled="aiFilling"
+                @click="onAiFillDatatable(editingChild)"
+              >{{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}</button>
               <h4 class="pp-subtitle">
                 列定义
                 <button class="pp-add" @click="addDatatableColumn(editingChild)">+ 添加列</button>
@@ -513,7 +525,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回容器设置</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }} - 槽位 {{ comp._selectedChildIndex + 1 }}</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }} - 槽位 {{ comp._selectedChildIndex + 1 }}
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -651,7 +670,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回容器设置</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }} - 第 {{ comp._selectedChildIndex + 1 }} 项</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }} - 第 {{ comp._selectedChildIndex + 1 }} 项
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -744,6 +770,11 @@
                 <label>标题</label>
                 <input type="text" v-model="editingChild.props.title" />
               </div>
+              <button
+                class="pp-ai-fill-btn"
+                :disabled="aiFilling"
+                @click="onAiFillDatatable(editingChild)"
+              >{{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}</button>
               <h4 class="pp-subtitle">
                 列定义
                 <button class="pp-add" @click="addDatatableColumn(editingChild)">+ 添加列</button>
@@ -868,7 +899,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回标记列表</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }} - 标记 {{ comp._selectedChildIndex + 1 }}</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }} - 标记 {{ comp._selectedChildIndex + 1 }}
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -978,6 +1016,11 @@
                 <label>标题</label>
                 <input type="text" v-model="editingChild.props.title" @change="pushHistory()" />
               </div>
+              <button
+                class="pp-ai-fill-btn"
+                :disabled="aiFilling"
+                @click="onAiFillDatatable(editingChild)"
+              >{{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}</button>
               <div class="pp-field">
                 <label>列数：{{ editingChild.props.columns.length }}</label>
                 <input type="range" v-model.number="colCount" min="1" max="6" step="1" @change="setColumns(editingChild, colCount); pushHistory()" />
@@ -1064,7 +1107,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回资料设置</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }}</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }}
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -1163,6 +1213,11 @@
                 <label>标题</label>
                 <input type="text" v-model="editingChild.props.title" />
               </div>
+              <button
+                class="pp-ai-fill-btn"
+                :disabled="aiFilling"
+                @click="onAiFillDatatable(editingChild)"
+              >{{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}</button>
               <h4 class="pp-subtitle">
                 列定义
                 <button class="pp-add" @click="addDatatableColumn(editingChild)">+ 添加列</button>
