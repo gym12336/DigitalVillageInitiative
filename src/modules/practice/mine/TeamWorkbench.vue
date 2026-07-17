@@ -222,6 +222,7 @@ async function openDossier(id) {
     }
     active.value = full
     openedId.value = id
+    router.replace({ query: { open: id } })
   } catch (e) {
     toast(e.message || '打开失败')
   }
@@ -229,6 +230,7 @@ async function openDossier(id) {
 async function backToList() {
   openedId.value = ''
   active.value = null
+  router.replace({ query: {} })
   await refresh()
 }
 function backToTeams() {
