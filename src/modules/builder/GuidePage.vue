@@ -24,7 +24,13 @@ import mdRaw from '@/../docs/builder-使用-guide.md?raw'
 const router = useRouter()
 const articleRef = ref(null)
 
-marked.setOptions({ headerIds: true })
+const renderer = new marked.Renderer()
+renderer.heading = function ({ text, depth }) {
+  const id = text.replace(/<[^>]*>/g, '')  // 去除内嵌标签，保留纯文本作为 id
+  return `<h${depth} id="${id}">${text}</h${depth}>\n`
+}
+
+marked.setOptions({ renderer })
 
 const html = computed(() => marked(mdRaw))
 
