@@ -26,7 +26,11 @@ const router = useRouter()
 const html = computed(() => marked(mdRaw))
 
 function goBack() {
-  router.back()
+  if (window.opener) {
+    window.close()
+  } else {
+    router.push('/builder')
+  }
 }
 </script>
 

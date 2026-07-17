@@ -347,7 +347,7 @@ const map3dComponents = computed(() =>
 
 // ---- Actions ----
 
-function openGuide() { router.push('/builder/guide') }
+function openGuide() { const { href } = router.resolve('/builder/guide'); window.open(href, '_blank') }
 
 function goBack() { router.push(props.dossierId ? `/builder?dossierId=${props.dossierId}` : '/builder') }
 function addToCanvas(type) {
