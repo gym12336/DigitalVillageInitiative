@@ -257,6 +257,97 @@ export function renderLineChart(data, w, h, { title = '' } = {}) {
   </svg>`
 }
 
+export function renderMultiLineChart(data, w, h, { title = '' } = {}) {
+  const { labels, series, totals } = data
+  const nPoints = labels.length
+  if (nPoints === 0) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <rect width="${w}" height="${h}" fill="#f8fbfd"/>
+      <text x="${w / 2}" y="${h / 2}" text-anchor="middle" font-size="14" fill="#687b8b">无数据</text>
+    </svg>`
+  }
+
+  // 单系列时复用旧渲染（效果一致）
+  if (series.length <= 1) {
+    const simpleData = labels.map((label, i) => ({
+      label,
+      value: series[0] ? series[0].values[i] : 0,
+    }))
+    return renderLineChart(simpleData, w, h, { title })
+  }
+
+  const pad = { top: 44, right: 28, bottom: 54, left: 60 }
+  const chartW = w - pad.left - pad.right
+  const chartH = h - pad.top - pad.bottom
+
+  // 全局最大值
+  const allVals = series.flatMap(s => s.values)
+  const maxVal = Math.max(...allVals, 1)
+
+  // Grid + Y axis
+  const yTicks = 4
+  let grid = ''
+  for (let i = 0; i <= yTicks; i++) {
+    const val = Math.round((maxVal / yTicks) * i)
+    const yy = pad.top + chartH - (i / yTicks) * chartH
+    grid += `<text x="${pad.left - 8}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#687b8b">${val}</text>`
+    grid += `<line x1="${pad.left}" y1="${yy}" x2="${w - pad.right}" y2="${yy}" stroke="rgba(101,126,152,0.12)" stroke-dasharray="3,3"/>`
+  }
+
+  // X labels
+  let xLabels = ''
+  labels.forEach((label, i) => {
+    const px = pad.left + (i / Math.max(nPoints - 1, 1)) * chartW
+    xLabels += `<text x="${px}" y="${pad.top + chartH + 18}" text-anchor="middle" font-size="10" fill="#687b8b">${label}</text>`
+  })
+
+  // Lines + dots per series
+  let linesSvg = ''
+  series.forEach((s, si) => {
+    const color = COLORS[si % COLORS.length]
+    const pts = s.values.map((v, i) => {
+      const px = pad.left + (i / Math.max(nPoints - 1, 1)) * chartW
+      const py = pad.top + chartH - (v / maxVal) * chartH
+      return `${px},${py}`
+    }).join(' ')
+
+    linesSvg += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`
+
+    // Dots + value labels
+    s.values.forEach((v, i) => {
+      const px = pad.left + (i / Math.max(nPoints - 1, 1)) * chartW
+      const py = pad.top + chartH - (v / maxVal) * chartH
+      linesSvg += `<circle cx="${px}" cy="${py}" r="4" fill="${color}" stroke="#fff" stroke-width="1.5"/>`
+      linesSvg += `<text x="${px}" y="${py - 10}" text-anchor="middle" font-size="10" fill="#627586">${v}</text>`
+    })
+  })
+
+  // Legend — centered below chart
+  let legend = ''
+  const legendY = h - 10
+  const totalLegendW = series.length * 110 - 10
+  const legendStartX = w / 2 - totalLegendW / 2
+  series.forEach((s, i) => {
+    const lx = legendStartX + i * 110
+    legend += `<rect x="${lx}" y="${legendY - 8}" width="12" height="3" rx="1.5" fill="${COLORS[i % COLORS.length]}"/>`
+    legend += `<text x="${lx + 16}" y="${legendY - 1}" font-size="10" fill="#627586">${s.name}</text>`
+  })
+
+  let titleSvg = ''
+  if (title) {
+    titleSvg = `<text x="${w / 2}" y="22" text-anchor="middle" font-size="14" font-weight="600" fill="#1c2834">${title}</text>`
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect width="${w}" height="${h}" fill="#fafdfe"/>
+    ${titleSvg}
+    ${grid}
+    ${linesSvg}
+    ${xLabels}
+    ${legend}
+  </svg>`
+}
+
 export function renderStackedBarChart(data, w, h, { title = '' } = {}) {
   const { labels, series, totals } = data
   const pad = { top: 40, right: 20, bottom: 50, left: 60 }
@@ -712,8 +803,8 @@ export function renderChartSvg(component) {
       return data.length ? renderPieChart(data, width, height, opts) : emptySvg
     }
     case 'line': {
-      const data = parseCSV(props.csvText)
-      return data.length ? renderLineChart(data, width, height, opts) : emptySvg
+      const data = parseCSVMultiSeries(props.csvText)
+      return data.labels.length ? renderMultiLineChart(data, width, height, opts) : emptySvg
     }
     case 'stacked-bar': {
       const data = parseCSVMultiSeries(props.csvText)

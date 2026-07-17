@@ -66,9 +66,9 @@ export async function apiPolish(text, context = '') {
       method: 'POST',
       body: { text, context },
     })
-    if (r && typeof r.polished === 'string') return r
-    return { polished: text, changes: '', source: 'error' }
+    if (r && (Array.isArray(r.options) || typeof r.polished === 'string')) return r
+    return { options: [], polished: text, changes: '', source: 'error' }
   } catch {
-    return { polished: text, changes: '', source: 'error' }
+    return { options: [], polished: text, changes: '', source: 'error' }
   }
 }

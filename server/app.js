@@ -9,6 +9,7 @@ import { makePlanRouter } from './routes/plan.js'
 import { makeSearchRouter } from './routes/search.js'
 import { makeBuilderRouter } from './routes/builder.js'
 import { makeMediaRouter } from './routes/media.js'
+import { makeBuilderAiRouter } from './routes/builderAi.js'
 import { makeVillagesRouter } from './routes/villages.js'
 import { makeVoiceRouter } from './routes/voice.js'
 import { makeConfigRouter } from './routes/config.js'
@@ -33,6 +34,7 @@ export function createApp({ db, secret, uploadDir = DEFAULT_UPLOAD_DIR }) {
   app.use('/api/plan', makePlanRouter(db, secret))
   app.use('/api/search', makeSearchRouter(db, secret))
   app.use('/api/builder', makeBuilderRouter(db, secret))
+  app.use('/api/builder-ai', makeBuilderAiRouter(db, secret))
   app.use('/api/practice/media', makeMediaRouter({ db, secret, uploadDir }))
   app.use('/api/villages', makeVillagesRouter(db))
   app.use('/api/voice', makeVoiceRouter(db))

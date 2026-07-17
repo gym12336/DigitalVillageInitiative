@@ -29,7 +29,15 @@
       <div class="pp-section">
         <h3 class="pp-title">
           <span>{{ typeLabel(comp.type) }}</span>
-          <button class="pp-del" @click="deleteComponent(comp.id)" title="删除组件">🗑</button>
+          <div class="pp-title-actions">
+            <button
+              v-if="!editingChild && ['chart', 'text', 'timeline', 'map-3d'].includes(comp.type)"
+              class="pp-ai-btn"
+              @click="showAiFill = true"
+              :title="comp.type === 'map-3d' ? 'AI 从档案材料中搜索地点事件' : 'AI 从档案材料中提取数据填充'"
+            >{{ comp.type === 'map-3d' ? '🔍 AI 搜索' : '✨ AI 填充' }}</button>
+            <button class="pp-del" @click="deleteComponent(comp.id)" title="删除组件">🗑</button>
+          </div>
         </h3>
 
         <!-- Position & Size (all types) -->
@@ -59,7 +67,22 @@
       <div v-if="comp.type === 'text'" class="pp-section">
         <h4 class="pp-subtitle">文本内容</h4>
         <div class="pp-field">
+          <label>
+            文本内容
+            <button
+              class="pp-polish-btn"
+              @click="polishTarget = { text: comp.props.text, context: 'text组件正文' }; polishContext = 'text组件正文'"
+              title="AI 润色"
+            >✨</button>
+          </label>
           <textarea v-model="comp.props.text" rows="3"></textarea>
+          <AiPolishPopover
+            :text="polishTarget.text"
+            :context="polishTarget.context"
+            :visible="polishContext === 'text组件正文'"
+            @close="polishContext = ''"
+            @select="onPolishSelect"
+          />
         </div>
         <h4 class="pp-subtitle">样式</h4>
         <div class="pp-field-row">
@@ -140,8 +163,22 @@
       <!-- Chart props -->
       <div v-if="comp.type === 'chart'" class="pp-section">
         <div class="pp-field">
-          <label>标题</label>
+          <label>
+            标题
+            <button
+              class="pp-polish-btn"
+              @click="polishTarget = { text: comp.props.title, context: '图表标题' }; polishContext = '图表标题'"
+              title="AI 润色"
+            >✨</button>
+          </label>
           <input type="text" v-model="comp.props.title" />
+          <AiPolishPopover
+            :text="polishTarget.text"
+            :context="polishTarget.context"
+            :visible="polishContext === '图表标题'"
+            @close="polishContext = ''"
+            @select="onPolishSelect"
+          />
         </div>
         <div class="pp-field">
           <label>图表类型</label>
@@ -245,7 +282,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回事件列表</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }} - 事件 {{ comp._selectedChildIndex + 1 }}</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }} - 事件 {{ comp._selectedChildIndex + 1 }}
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -355,6 +399,11 @@
                 <label>标题</label>
                 <input type="text" v-model="editingChild.props.title" />
               </div>
+              <button
+                class="pp-ai-fill-btn"
+                :disabled="aiFilling"
+                @click="onAiFillDatatable(editingChild)"
+              >{{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}</button>
               <h4 class="pp-subtitle">
                 列定义
                 <button class="pp-add" @click="addDatatableColumn(editingChild)">+ 添加列</button>
@@ -386,6 +435,9 @@
           <label>标题</label>
           <input type="text" v-model="comp.props.title" />
         </div>
+        <button class="pp-ai-fill-btn" :disabled="aiFilling" @click="onAiFillDatatable(comp)">
+          {{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}
+        </button>
         <h4 class="pp-subtitle">
           列定义
           <button class="pp-add" @click="addDatatableColumn(comp)">+ 添加列</button>
@@ -473,7 +525,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回容器设置</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }} - 槽位 {{ comp._selectedChildIndex + 1 }}</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }} - 槽位 {{ comp._selectedChildIndex + 1 }}
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -611,7 +670,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回容器设置</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }} - 第 {{ comp._selectedChildIndex + 1 }} 项</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }} - 第 {{ comp._selectedChildIndex + 1 }} 项
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -704,6 +770,11 @@
                 <label>标题</label>
                 <input type="text" v-model="editingChild.props.title" />
               </div>
+              <button
+                class="pp-ai-fill-btn"
+                :disabled="aiFilling"
+                @click="onAiFillDatatable(editingChild)"
+              >{{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}</button>
               <h4 class="pp-subtitle">
                 列定义
                 <button class="pp-add" @click="addDatatableColumn(editingChild)">+ 添加列</button>
@@ -828,7 +899,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回标记列表</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }} - 标记 {{ comp._selectedChildIndex + 1 }}</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }} - 标记 {{ comp._selectedChildIndex + 1 }}
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -938,6 +1016,11 @@
                 <label>标题</label>
                 <input type="text" v-model="editingChild.props.title" @change="pushHistory()" />
               </div>
+              <button
+                class="pp-ai-fill-btn"
+                :disabled="aiFilling"
+                @click="onAiFillDatatable(editingChild)"
+              >{{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}</button>
               <div class="pp-field">
                 <label>列数：{{ editingChild.props.columns.length }}</label>
                 <input type="range" v-model.number="colCount" min="1" max="6" step="1" @change="setColumns(editingChild, colCount); pushHistory()" />
@@ -1024,7 +1107,14 @@
           <button class="pp-back-btn" @click="comp._selectedChildIndex = null">← 返回资料设置</button>
 
           <div v-if="editingChild" class="pp-child-editor">
-            <h4 class="pp-subtitle">{{ childTypeLabel(editingChild) }}</h4>
+            <h4 class="pp-subtitle">
+              {{ childTypeLabel(editingChild) }}
+              <button
+                v-if="['chart', 'text', 'timeline'].includes(editingChild.type)"
+                class="pp-ai-btn"
+                @click="showAiFill = true"
+              >✨ AI 填充</button>
+            </h4>
 
             <!-- Child chart props -->
             <div v-if="editingChild.type === 'chart'">
@@ -1123,6 +1213,11 @@
                 <label>标题</label>
                 <input type="text" v-model="editingChild.props.title" />
               </div>
+              <button
+                class="pp-ai-fill-btn"
+                :disabled="aiFilling"
+                @click="onAiFillDatatable(editingChild)"
+              >{{ aiFilling ? '⏳ 填充中...' : '✨ AI 填充' }}</button>
               <h4 class="pp-subtitle">
                 列定义
                 <button class="pp-add" @click="addDatatableColumn(editingChild)">+ 添加列</button>
@@ -1148,20 +1243,55 @@
         </template>
       </div>
     </template>
+
+    <AiFillSelector
+      :dossier-id="dossierId"
+      :component-type="aiFillComponentType"
+      :chart-type="aiFillChartType"
+      :materials="materials"
+      :visible="showAiFill"
+      @close="showAiFill = false"
+      @apply="onAiFillApply"
+    />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { state, getSelected, deleteComponent, pushHistory } from './stageEditor.js'
 import { createComponent, createEmptyChildComponent, defaultCsvFor, MATERIAL_KIND_ICONS } from './componentFactory.js'
 import PracticeImagePicker from './PracticeImagePicker.vue'
 import DocumentFilePicker from './DocumentFilePicker.vue'
 import VillageSearchField from './map3d/VillageSearchField.vue'
+import AiFillSelector from './AiFillSelector.vue'
+import AiPolishPopover from './AiPolishPopover.vue'
+import { apiGetDossier } from '../../practice/mine/api.js'
+
+// AI fill & polish state
+const showAiFill = ref(false)
+const aiFilling = ref(false)
+const polishContext = ref('')  // '' | 'text组件正文' | '图表标题'
+const polishTarget = ref({ text: '', context: '' })
 
 const route = useRoute()
 const dossierId = computed(() => route.params.dossierId || '')
+
+const dossierMaterials = ref([])
+
+async function fetchDossierMaterials() {
+  if (!dossierId.value) return
+  try {
+    const dossier = await apiGetDossier(dossierId.value)
+    dossierMaterials.value = dossier?.collected?.materials || []
+  } catch (e) {
+    console.warn('[PropertyPanel] 获取档案材料失败', e?.message)
+  }
+}
+
+onMounted(() => { fetchDossierMaterials() })
+
+const materials = computed(() => dossierMaterials.value)
 
 const comp = computed(() => getSelected())
 
@@ -1249,6 +1379,24 @@ const editingChild = computed(() => {
     return comp.value.props.children[comp.value._selectedChildIndex] || null
   }
   return null
+})
+
+// AI fill context-aware computed properties
+// Resolve to the child being edited (View B) or fall back to the top-level component (View A)
+const aiFillComponentType = computed(() => {
+  const child = editingChild.value
+  if (child) return child.type
+  return comp.value?.type || ''
+})
+
+const aiFillChartType = computed(() => {
+  const child = editingChild.value
+  if (child && child.type === 'chart') return child.props?.chartType || 'bar'
+  return comp.value?.props?.chartType || 'bar'
+})
+
+const aiFillTarget = computed(() => {
+  return editingChild.value || comp.value
 })
 
 const availableLayouts = computed(() => {
@@ -1482,6 +1630,71 @@ function addDatatableRow(comp) {
 function removeDatatableRow(comp, ri) {
   if (comp.props.rows.length > 1) comp.props.rows.splice(ri, 1)
 }
+
+// -- AI fill & polish handlers --
+
+function onAiFillApply(data) {
+  const target = aiFillTarget.value
+  if (!target) return
+
+  if (target.type === 'chart') {
+    target.props.title = data.title || target.props.title
+    target.props.chartType = data.chartType || target.props.chartType
+    target.props.csvText = data.csvText || target.props.csvText
+  } else if (target.type === 'text') {
+    target.props.text = data.text || target.props.text
+  } else if (target.type === 'timeline') {
+    if (Array.isArray(data.events) && data.events.length) {
+      if (!Array.isArray(target.props.events)) {
+        target.props.events = []
+      }
+      const sanitized = data.events.map(ev => ({ ...ev, child: null, popupWidth: ev.popupWidth || 280, popupHeight: ev.popupHeight || 200 }))
+      target.props.events.push(...sanitized)
+    }
+  }
+  pushHistory()
+  showAiFill.value = false
+}
+
+async function onAiFillDatatable(dtComp) {
+  if (aiFilling.value) return
+  aiFilling.value = true
+  try {
+    const { extractForComponent } = await import('../services/aiDataPipeline.js')
+    const result = await extractForComponent(dossierId.value, 'datatable', {
+      columns: dtComp.props.columns,
+      rows: dtComp.props.rows,
+    })
+    if (result.source === 'ai' && result.extracted && Array.isArray(result.extracted.rows)) {
+      result.extracted.rows.forEach((aiRow, i) => {
+        if (i >= dtComp.props.rows.length) return
+        aiRow.forEach((cell, ci) => {
+          if (ci === 0) return
+          const current = (dtComp.props.rows[i][ci] || '').trim()
+          if (!current && cell && String(cell).trim()) {
+            dtComp.props.rows[i][ci] = String(cell).trim()
+          }
+        })
+      })
+    }
+    pushHistory()
+  } catch (e) {
+    console.warn('[datatable AI fill]', e?.message || e)
+  } finally {
+    aiFilling.value = false
+  }
+}
+
+function onPolishSelect(polished) {
+  if (!comp.value) return
+  if (polishContext.value === 'text组件正文') {
+    comp.value.props.text = polished
+  } else if (polishContext.value === '图表标题') {
+    comp.value.props.title = polished
+  }
+  pushHistory()
+  polishContext.value = ''
+}
 </script>
 
 <style scoped>
@@ -1504,7 +1717,7 @@ function removeDatatableRow(comp, ri) {
   color: var(--color-text-light);
   display: flex; align-items: center; justify-content: space-between;
 }
-.pp-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; }
+.pp-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; position: relative; }
 .pp-field label {
   font-size: 0.76rem; color: var(--color-text-light); font-weight: 500;
 }
@@ -1778,4 +1991,37 @@ function removeDatatableRow(comp, ri) {
   color: #8ea3b2;
   font-family: monospace;
 }
+
+.pp-title-actions { display: flex; align-items: center; gap: 0.4rem; }
+.pp-ai-btn {
+  border: 1px solid #2c7da0; border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  background: transparent; color: #2c7da0;
+  font-size: 0.72rem; cursor: pointer; font-weight: 600;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.pp-ai-btn:hover {
+  background: #2c7da0; color: #fff;
+}
+.pp-ai-fill-btn {
+  border: 1px solid #2c7da0; border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  background: transparent; color: #2c7da0;
+  font-size: 0.76rem; cursor: pointer; font-weight: 600;
+  transition: all 0.15s;
+  margin-bottom: 0.6rem;
+}
+.pp-ai-fill-btn:hover:not(:disabled) {
+  background: #2c7da0; color: #fff;
+}
+.pp-ai-fill-btn:disabled {
+  opacity: 0.6; cursor: not-allowed;
+}
+.pp-polish-btn {
+  border: none; background: transparent; cursor: pointer;
+  font-size: 0.75rem; padding: 0 0.2rem; opacity: 0.6;
+  transition: opacity 0.15s;
+}
+.pp-polish-btn:hover { opacity: 1; }
 </style>

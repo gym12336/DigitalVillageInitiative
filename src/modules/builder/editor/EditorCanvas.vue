@@ -30,6 +30,7 @@
         <span class="tb-sep"></span>
         <button class="tb-btn primary" @click="onSave">💾 保存</button>
         <button class="tb-btn primary" @click="onPreview">👁 预览</button>
+        <button class="tb-btn" @click="openGuide" title="使用指南">📖 文档</button>
       </div>
     </div>
 
@@ -346,7 +347,15 @@ const map3dComponents = computed(() =>
 
 // ---- Actions ----
 
-function goBack() { router.push(props.dossierId ? `/builder?dossierId=${props.dossierId}` : '/builder') }
+function openGuide() { const { href } = router.resolve('/builder/guide'); window.open(href, '_blank') }
+
+function goBack() {
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    router.push(props.dossierId ? `/builder?dossierId=${props.dossierId}` : '/builder')
+  }
+}
 function addToCanvas(type) {
   // 单页仅允许 1 个 3D 地图组件
   if (type === 'map-3d' && state.components.some(c => c.type === 'map-3d')) {
