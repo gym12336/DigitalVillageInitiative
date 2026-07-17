@@ -349,7 +349,13 @@ const map3dComponents = computed(() =>
 
 function openGuide() { const { href } = router.resolve('/builder/guide'); window.open(href, '_blank') }
 
-function goBack() { router.push(props.dossierId ? `/builder?dossierId=${props.dossierId}` : '/builder') }
+function goBack() {
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    router.push(props.dossierId ? `/builder?dossierId=${props.dossierId}` : '/builder')
+  }
+}
 function addToCanvas(type) {
   // 单页仅允许 1 个 3D 地图组件
   if (type === 'map-3d' && state.components.some(c => c.type === 'map-3d')) {
