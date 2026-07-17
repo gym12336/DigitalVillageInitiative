@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>hero-map</title>
+<style>
+  html,body{margin:0;padding:0;width:1600px;height:1000px;overflow:hidden;background:#0b1a1f;font-family:"LXGW WenKai","霞鹜文楷","Microsoft YaHei",sans-serif}
+  #app{position:relative;width:1600px;height:1000px}
+  #map{position:absolute;inset:0}
+  /* 左侧 AI 工作台栏 */
+  .ai-panel{position:absolute;left:0;top:0;bottom:0;width:360px;z-index:20;
+    background:linear-gradient(180deg,#f7f4ee,#efe9df);border-right:1px solid #d8cfbf;
+    display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.25)}
+  .ai-head{padding:18px 20px;border-bottom:1px solid #e2d9c9;display:flex;align-items:center;gap:10px}
+  .ai-dot{width:30px;height:30px;border-radius:9px;background:#6b8c5c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .ai-head h3{margin:0;font-size:17px;color:#3a4a30;font-weight:800}
+  .ai-body{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .bubble{background:#fff;border:1px solid #e6ddcd;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#4a4336;line-height:1.7;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+  .bubble.user{background:#6b8c5c;color:#fff;border:none;align-self:flex-end;max-width:80%}
+  .bubble .tag{display:inline-block;background:#eef3e9;color:#6b8c5c;border-radius:6px;padding:1px 8px;font-size:11.5px;margin:2px 4px 2px 0}
+  .ai-steps{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .step{display:flex;align-items:center;gap:10px;font-size:13px;color:#5b5344}
+  .step .ic{width:22px;height:22px;border-radius:50%;background:#6b8c5c;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .step.done .ic{background:#6b8c5c}
+  .composer{padding:14px 18px;border-top:1px solid #e2d9c9}
+  .composer .box{background:#fff;border:1px solid #d8cfbf;border-radius:10px;padding:10px 12px;font-size:13px;color:#9a9384;display:flex;justify-content:space-between;align-items:center}
+  .composer .send{background:#e07a5f;color:#fff;border-radius:8px;padding:4px 12px;font-size:12px}
+  /* 顶栏工具条 */
+  .toolbar{position:absolute;left:360px;right:0;top:0;height:52px;z-index:20;background:rgba(18,32,38,.82);backdrop-filter:blur(6px);
+    display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .tb{color:#cfe6d8;font-size:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:7px;padding:6px 11px}
+  .tb.on{background:#6b8c5c;color:#fff;border-color:#6b8c5c}
+  .tb-spacer{flex:1}
+  /* 图元图例 */
+  .legend{position:absolute;right:22px;bottom:26px;z-index:20;background:rgba(18,32,38,.8);backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px 16px;color:#e6f2ea;font-size:13px;min-width:150px}
+  .legend h4{margin:0 0 10px;font-size:13px;color:#a9d6bb;font-weight:700;letter-spacing:1px}
+  .legend .row{display:flex;align-items:center;gap:9px;margin:7px 0}
+  .legend .sw{width:16px;height:16px;border-radius:4px;flex-shrink:0}
+  /* 弹窗成果卡 */
+  .popup-card{font-family:inherit;width:250px}
+  .popup-card .pc-img{height:96px;border-radius:8px 8px 0 0;background-size:cover;background-position:center}
+  .popup-card .pc-body{padding:11px 13px}
+  .popup-card h4{margin:0 0 4px;font-size:15px;color:#2f3a26}
+  .popup-card .pc-sub{font-size:11.5px;color:#8a8270;margin-bottom:8px}
+  .popup-card .pc-metric{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;border-top:1px dashed #e2d9c9;color:#5b5344}
+  .popup-card .pc-metric b{color:#e07a5f}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="map"></div>
+
+  <!-- 左侧 AI 工作台 -->
+  <div class="ai-panel">
+    <div class="ai-head"><div class="ai-dot">🤖</div><h3>AI 成果助手</h3></div>
+    <div class="ai-body">
+      <div class="bubble user">把我们在大余湾村的走访整理成地图成果</div>
+      <div class="bubble">
+        已从你上传的材料中提取：
+        <div style="margin-top:6px">
+          <span class="tag">📍 5 个走访点</span><span class="tag">🛣 1 条路线</span>
+          <span class="tag">🔥 帮扶成效热力</span><span class="tag">🗂 3 张成果卡</span>
+        </div>
+      </div>
+      <div class="ai-steps">
+        <div class="step done"><div class="ic">✓</div>提取结构化数据 places / metrics / stories</div>
+        <div class="step done"><div class="ic">✓</div>地名 → 坐标（匹配村庄库）</div>
+        <div class="step done"><div class="ic">✓</div>编排地图 Spec（点/线/热力/卡片）</div>
+        <div class="step done"><div class="ic">✓</div>校验通过 · 已渲染到右侧地图</div>
+      </div>
+      <div class="bubble">成果已生成 ✅ 你可以直接拖动点位、编辑卡片文字，随时保存发布。</div>
+    </div>
+    <div class="composer">
+      <div class="box"><span>继续输入指令微调…（"把老村部标红"）</span><span class="send">发送</span></div>
+    </div>
+  </div>
+
+  <!-- 顶栏 -->
+  <div class="toolbar">
+    <span class="tb">← 返回</span>
+    <span class="tb on">🏔️ 3D 地图</span>
+    <span class="tb">📍 点位</span>
+    <span class="tb">🛣 路线</span>
+    <span class="tb">🔥 热力</span>
+    <span class="tb">🗂 弹窗卡片</span>
+    <span class="tb-spacer"></span>
+    <span class="tb">↩ 撤销</span>
+    <span class="tb on">💾 保存</span>
+    <span class="tb on" style="background:#e07a5f;border-color:#e07a5f">👁 发布</span>
+  </div>
+
+  <!-- 图例 -->
+  <div class="legend">
+    <h4>四种图元</h4>
+    <div class="row"><span class="sw" style="background:#e07a5f"></span>点位 · 走访地点</div>
+    <div class="row"><span class="sw" style="background:#f2c14e"></span>路线 · 走访连线</div>
+    <div class="row"><span class="sw" style="background:linear-gradient(90deg,#4a8c5f,#e07a5f)"></span>热力 · 帮扶成效</div>
+    <div class="row"><span class="sw" style="background:#6b8c5c"></span>弹窗 · 成果卡片</div>
+  </div>
+</div>
+
+<script src="https://webapi.amap.com/loader.js"></script>
+<script>
+  const KEY = '255ff844c5cb239bf7c0f84a12bb10f9';
+  const SEC = 'fa8856a3ffc9dd74384e121e423dfa2b';
+  window._AMapSecurityConfig = { securityJsCode: SEC };
+
+  // 大余湾村（湖北武汉黄陂）为中心的走访点位
+  const CENTER = [114.322, 31.013];
+  const POINTS = [
+    { lng:114.3205, lat:31.0148, name:'古民居群', story:'明清石砌民居 40 余栋', img:'https://images.unsplash.com/photo-1523528283115-9bf9b1699245?w=400' },
+    { lng:114.3242, lat:31.0132, name:'村史馆', story:'村史陈列 · 家训文化', img:'https://images.unsplash.com/photo-1533377088493-c4e1a6a4bc42?w=400' },
+    { lng:114.3268, lat:31.0119, name:'农耕合作社', story:'带动 60 户增收', img:'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=400' },
+    { lng:114.3198, lat:31.0108, name:'文创工坊', story:'非遗竹编 + 电商直播', img:'https://images.unsplash.com/photo-1452860606245-08befc0ff44b?w=400' },
+    { lng:114.3231, lat:31.0095, name:'滨水景观带', story:'河道治理示范段', img:'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=400' },
+  ];
+
+  AMapLoader.load({ key: KEY, version:'2.0', plugins:['AMap.HeatMap'] }).then((AMap)=>{
+    const map = new AMap.Map('map', {
+      zoom: 16.4, center: CENTER, viewMode:'3D', pitch: 55, rotation: -18,
+      mapStyle:'amap://styles/dark', showBuildingBlock:true,
+      layers: [ new AMap.TileLayer.Satellite(), new AMap.TileLayer.RoadNet() ],
+      features:['bg','road','building'],
+    });
+
+    // 热力：以点位密度铺帮扶成效
+    const heat = new AMap.HeatMap(map, { radius:120, opacity:[0,0.75],
+      gradient:{0.3:'#2f6b46',0.55:'#7cae53',0.8:'#f2c14e',1.0:'#e07a5f'} });
+    heat.setDataSet({ data: POINTS.map((p,i)=>({lng:p.lng,lat:p.lat,count:100-i*12})), max:100 });
+
+    // 路线：走访连线
+    new AMap.Polyline({ path: POINTS.map(p=>[p.lng,p.lat]),
+      strokeColor:'#f2c14e', strokeWeight:6, strokeOpacity:0.95,
+      strokeStyle:'solid', lineJoin:'round', showDir:true, map });
+
+    // 点位标记
+    POINTS.forEach((p,i)=>{
+      const el = document.createElement('div');
+      el.style.cssText='transform:translate(-50%,-100%);text-align:center';
+      el.innerHTML = `<div style="width:30px;height:30px;border-radius:50% 50% 50% 2px;transform:rotate(45deg);
+        background:#e07a5f;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.4);margin:0 auto"></div>
+        <div style="margin-top:6px;background:rgba(18,32,38,.85);color:#fff;font-size:12.5px;padding:2px 8px;border-radius:6px;white-space:nowrap">${p.name}</div>`;
+      new AMap.Marker({ position:[p.lng,p.lat], content:el, anchor:'bottom-center', map });
+    });
+
+    // 弹窗成果卡（第一个点位打开）
+    const p0 = POINTS[2];
+    const card = `<div class="popup-card">
+      <div class="pc-img" style="background-image:url('${p0.img}')"></div>
+      <div class="pc-body">
+        <h4>${p0.name}</h4>
+        <div class="pc-sub">大余湾村 · 帮扶成果</div>
+        <div class="pc-metric"><span>带动农户</span><b>60 户</b></div>
+        <div class="pc-metric"><span>户均增收</span><b>+38%</b></div>
+        <div class="pc-metric"><span>年产值</span><b>￥210 万</b></div>
+      </div></div>`;
+    const info = new AMap.InfoWindow({ content:card, offset:new AMap.Pixel(0,-40), isCustom:false });
+    info.open(map, [p0.lng, p0.lat]);
+
+    // 通知渲染完成
+    map.on('complete', ()=>{ setTimeout(()=>{ window.__mapReady = true; document.title='hero-map-ready'; }, 1600); });
+  }).catch(e=>{ document.title='hero-map-error:'+e.message; window.__mapError = String(e); });
+</script>
+</body>
+</html>

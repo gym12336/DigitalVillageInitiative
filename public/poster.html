@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>实践引擎 · AI成果可视化助手 — 三阶段功能海报</title>
+<style>
+  :root{
+    --cream:#faf8f5; --olive:#6b8c5c; --olive-d:#4f6b43; --coral:#e07a5f;
+    --ink:#33372c; --ink2:#5b5344; --line:#e6ddcd; --teal:#12202a;
+    --gold:#e0a53f; --gold-d:#b9821f; --blue:#4a8fbf; --blue-d:#37729c;
+    --card:#fff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:2245px;height:1587px;overflow:hidden}
+  body{font-family:"LXGW WenKai","霞鹜文楷","Microsoft YaHei",sans-serif;background:var(--cream);color:var(--ink)}
+  .poster{width:2245px;height:1587px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+    padding:34px 50px 26px;
+    background:
+      radial-gradient(1200px 700px at 94% -14%, rgba(107,140,92,.12), transparent 60%),
+      radial-gradient(900px 620px at -8% 114%, rgba(224,122,95,.09), transparent 55%),
+      var(--cream);}
+  /* 等高线底纹 */
+  .poster::before{content:"";position:absolute;inset:0;opacity:.04;pointer-events:none;
+    background-image:repeating-radial-gradient(circle at 30% 40%, transparent 0 38px, #4f6b43 38px 40px);}
+
+  /* 页眉 */
+  .header{display:flex;justify-content:space-between;align-items:center;padding-bottom:13px;border-bottom:3px solid var(--olive);position:relative;z-index:2}
+  .brand{display:flex;align-items:center;gap:16px}
+  .logo{width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,var(--olive),var(--olive-d));
+    display:flex;align-items:center;justify-content:center;font-size:32px;box-shadow:0 8px 20px rgba(79,107,67,.3)}
+  .brand .t1{font-size:36px;font-weight:800;color:var(--olive-d);letter-spacing:1px}
+  .brand .t2{font-size:14px;color:var(--ink2);margin-top:2px;letter-spacing:3px}
+  .event{text-align:right;line-height:1.4}
+  .event .e1{font-size:18px;color:var(--coral);font-weight:800}
+  .event .e2{font-size:13.5px;color:var(--ink2);margin-top:2px}
+  .event .badge{display:inline-block;margin-top:5px;background:var(--olive);color:#fff;font-size:13.5px;padding:4px 14px;border-radius:30px;letter-spacing:1px}
+
+  /* 左下角标题卡 */
+  .titlecard{background:linear-gradient(135deg,#12202a,#20404a);border-radius:18px;padding:44px 44px;color:#eaf3ec;
+    display:flex;flex-direction:column;justify-content:center;gap:6px;box-shadow:0 10px 26px rgba(18,32,40,.28)}
+  .titlecard h1{font-size:58px;font-weight:800;color:#fff;letter-spacing:1px;line-height:1.22}
+  .titlecard h1 .hl{color:#ffb59e}
+  .titlecard .sub{margin-top:24px;font-size:24px;color:#cfe3d6;line-height:1.55}
+  .titlecard .sub b{color:#8fe0b3}
+  /* 阶段流程指示 */
+  .flowbar{display:inline-flex;align-items:center;gap:16px;margin-top:30px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:40px;padding:14px 28px;align-self:flex-start}
+  .flowbar .fb{font-size:23px;font-weight:800;padding:2px 4px}
+  .flowbar .fb.a{color:var(--gold)} .flowbar .fb.b{color:#7fc0e8} .flowbar .fb.c{color:#8fe0b3}
+  .flowbar .ar{color:var(--coral);font-weight:800;font-size:24px}
+
+  /* ===== 三阶段带（三竖栏）===== */
+  .stages{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:12px 0;position:relative;z-index:2}
+  .stage{min-height:0;display:flex;flex-direction:column;background:var(--card);
+    border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 10px 26px rgba(90,80,60,.10)}
+  /* 顶部阶段头 */
+  .spine{display:flex;align-items:center;gap:14px;color:#fff;padding:14px 22px;position:relative}
+  .spine .no{font-size:44px;font-weight:800;line-height:1}
+  .spine .vt{font-size:26px;font-weight:800;letter-spacing:3px}
+  .spine .en{font-size:12px;opacity:.85;letter-spacing:3px;margin-left:auto}
+  .s1 .spine{background:linear-gradient(120deg,var(--gold),var(--gold-d))}
+  .s2 .spine{background:linear-gradient(120deg,var(--blue),var(--blue-d))}
+  .s3 .spine{background:linear-gradient(120deg,var(--olive),var(--olive-d))}
+  /* 截图块（自动撑满列高，顶部对齐展示页面主视觉）*/
+  .shotwrap{position:relative;flex:1;min-height:0;overflow:hidden;background:#eef3e9;border-bottom:1px solid var(--line)}
+  .shotwrap img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+  .shotwrap .tag{position:absolute;left:14px;top:14px;background:rgba(18,32,40,.82);color:#fff;font-size:15px;font-weight:700;padding:4px 13px;border-radius:8px}
+  /* 功能说明块（贴合文字高度，不留空白）*/
+  .info{flex:0 0 auto;padding:16px 26px 18px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;position:relative}
+  .s1 .info{background:linear-gradient(150deg,#fff8ec,#fdefd6)}
+  .s2 .info{background:linear-gradient(150deg,#f0f7fc,#dfeef7)}
+  .s3 .info{background:linear-gradient(150deg,#f2f7ee,#e4efdd)}
+  .info .role{font-size:18px;font-weight:700;letter-spacing:1px;margin-bottom:6px}
+  .s1 .info .role{color:var(--gold-d)} .s2 .info .role{color:var(--blue-d)} .s3 .info .role{color:var(--olive-d)}
+  .info .headline{font-size:26px;font-weight:800;color:var(--ink);line-height:1.25;margin-bottom:14px}
+  .info ul{list-style:none;display:flex;flex-direction:column;gap:12px}
+  .info li{font-size:19px;color:var(--ink2);line-height:1.45;display:flex;gap:10px;align-items:baseline}
+  .info li .dot{color:var(--olive);font-weight:800;flex-shrink:0;font-size:22px}
+  .info li b{color:var(--ink)}
+  .ai-tag{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(90deg,#fff2ec,#ffe6dc);
+    color:var(--coral);border:1px solid #f2c3b3;border-radius:20px;padding:1px 10px;font-size:14px;font-weight:700;margin-left:2px}
+  .ai-tag::before{content:"🤖"}
+  /* AI 创新点卡（每阶段右栏，填满横向 + 突出加分项）*/
+  .aicard{margin:12px;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;justify-content:center;
+    color:#eaf3ec;position:relative;overflow:hidden}
+  .aicard.a1{background:linear-gradient(140deg,#b9821f,#8a5f12)}
+  .aicard.a2{background:linear-gradient(140deg,#37729c,#264f6e)}
+  .aicard.a3{background:linear-gradient(140deg,#4f6b43,#374d2f)}
+  .aicard .ac-h{font-size:14px;font-weight:700;letter-spacing:2px;opacity:.92;margin-bottom:6px}
+  .aicard .ac-big{font-size:26px;font-weight:800;line-height:1.15;margin-bottom:8px;color:#fff}
+  .aicard .ac-desc{font-size:15px;line-height:1.5;color:rgba(255,255,255,.92)}
+  .aicard .ac-desc b{color:#fff;border-bottom:2px solid rgba(255,255,255,.45)}
+
+  /* ===== 底部：AI创新点 + 3D地图 + 二维码 ===== */
+  .foot{display:grid;grid-template-columns:1.15fr 1.55fr auto;gap:16px;height:560px;position:relative;z-index:2}
+  .innov{background:linear-gradient(135deg,#12202a,#20404a);border-radius:18px;padding:16px 22px;color:#eaf3ec;box-shadow:0 10px 26px rgba(18,32,40,.28)}
+  .innov h3{font-size:20px;font-weight:800;color:#8fe0b3;letter-spacing:1px;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+  .innov .rows{display:flex;flex-direction:column;gap:8px}
+  .innov .r{font-size:15px;line-height:1.4;display:flex;gap:9px}
+  .innov .r .k{color:#f2b3a1;font-weight:800;flex-shrink:0;min-width:96px}
+  .innov .r .v{color:#cfe3d6}
+
+  .mapcard{border-radius:18px;overflow:hidden;position:relative;background:var(--teal);box-shadow:0 10px 26px rgba(18,32,40,.28)}
+  .mapcard img{width:100%;height:100%;object-fit:cover;display:block}
+  .mapcard .tag{position:absolute;left:14px;top:12px;background:var(--coral);color:#fff;font-size:14px;font-weight:700;padding:4px 12px;border-radius:20px}
+  .mapcard .cap{position:absolute;left:0;right:0;bottom:0;padding:30px 16px 11px;background:linear-gradient(0deg,rgba(18,32,40,.92),transparent);color:#eaf3ec}
+  .mapcard .cap .t{font-size:19px;font-weight:800}
+  .mapcard .cap .m{font-size:13px;color:#b9ccbf;margin-top:2px}
+
+  .side{display:flex;flex-direction:column;gap:12px;width:230px}
+  .qr{flex:1;background:#fff;border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-shadow:0 8px 22px rgba(90,80,60,.07)}
+  .qr img{width:118px;height:118px}
+  .qr .qt{font-size:17px;font-weight:800;color:var(--ink);margin-top:6px}
+  .qr .qb{font-size:11.5px;color:var(--ink2);text-align:center;margin-top:3px;line-height:1.3}
+  .stackbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 14px;box-shadow:0 8px 22px rgba(90,80,60,.07)}
+  .stackbox .lab{font-size:11.5px;color:#9a9384;letter-spacing:2px;margin-bottom:6px}
+  .stackbox .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .stackbox .tg{background:var(--cream);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:13px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <!-- 页眉 -->
+  <div class="header">
+    <div class="brand">
+      <div class="logo">🌿</div>
+      <div>
+        <div class="t1">实践引擎 · AI成果可视化助手</div>
+        <div class="t2">PRACTICE ENGINE · AI RESULT VISUALIZER</div>
+      </div>
+    </div>
+    <div class="event">
+      <div class="e1">首届「东方瑞通杯」AI 黑客松</div>
+      <div class="e2">武汉大学计算机学院 · 智码笃行 AI启新</div>
+      <div class="badge">赛道 B-1 · Web + AI 应用创新</div>
+    </div>
+  </div>
+
+  <!-- 三阶段带 -->
+  <div class="stages">
+
+    <!-- ① 实践前 -->
+    <div class="stage s1">
+      <div class="spine"><div class="no">1</div><div class="vt">实践前</div><div class="en">PLAN</div></div>
+      <div class="shotwrap"><img src="/stage-plan.png" alt="实践前 帮策划"><div class="tag">📋 帮策划</div></div>
+      <div class="info">
+        <div class="role">帮策划 · 从一句话到完整方案</div>
+        <div class="headline">说出 idea，AI 帮你把实践方案想周全</div>
+        <ul>
+          <li><span class="dot">›</span><span>一句话描述 idea，<b>一键检索平台资源</b>：相似村档案、往届成果、真实需求、调研模板</span></li>
+          <li><span class="dot">›</span><span><b>AI 村落概况</b>自动生成，带出处引用不瞎编</span></li>
+          <li><span class="dot">›</span><span><b>AI 生成实践方案初稿</b>：目标村 · 指标 · 任务清单</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ② 实践中 -->
+    <div class="stage s2">
+      <div class="spine"><div class="no">2</div><div class="vt">实践中</div><div class="en">TRACK</div></div>
+      <div class="shotwrap"><img src="/stage-track.png" alt="实践中 督进度"><div class="tag">📈 督进度</div></div>
+      <div class="info">
+        <div class="role">督进度 · 边采集边结构化</div>
+        <div class="headline">素材传进来，AI 自动整理成结构化词条</div>
+        <ul>
+          <li><span class="dot">›</span><span><b>多类型上传</b>照片/录音/访谈/报告 + <b>AI 采集区</b>自然语言提取</span></li>
+          <li><span class="dot">›</span><span><b>四维进度看板</b>动态督进，缺口一目了然</span></li>
+          <li><span class="dot">›</span><span><b>5 格资料台</b>（素材/人物/指标/发现）一键去重</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ③ 实践后 -->
+    <div class="stage s3">
+      <div class="spine"><div class="no">3</div><div class="vt">实践后</div><div class="en">RESULT</div></div>
+      <div class="shotwrap"><img src="/real-map.png" alt="实践后 出成果" style="object-position:center"><div class="tag">🗺️ 出成果</div></div>
+      <div class="info">
+        <div class="role">出成果 · 让数据在地图上说话</div>
+        <div class="headline">一键生成可展示、可发布的数字成果</div>
+        <ul>
+          <li><span class="dot">›</span><span><b>成果搭建台</b>：拖拽组件 · 自由组合图表 · 一键导出</span></li>
+          <li><span class="dot">›</span><span><b>3D 卫星地图空间叙事</b>，队员可拖点微调</span></li>
+          <li><span class="dot">›</span><span>成果卡 · 帮扶前后对比 · KPI · 时间轴，发布沉淀</span></li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 底部：AI创新点 + 地图 + 二维码 -->
+  <div class="foot">
+    <div class="titlecard">
+      <h1>AI 陪跑一次完整实践<br><span class="hl">从策划、督进，到出成果</span></h1>
+      <div class="sub">面向高校三下乡团队的 <b>AI 实践智能体工作台</b>：AI 贯穿三阶段业务命脉，不是附加的聊天框</div>
+      <div class="flowbar">
+        <span class="fb a">① 实践前 · 帮策划</span><span class="ar">→</span>
+        <span class="fb b">② 实践中 · 督进度</span><span class="ar">→</span>
+        <span class="fb c">③ 实践后 · 出成果</span>
+      </div>
+    </div>
+
+    <div class="mapcard">
+      <img src="/foot-map.png" alt="3D地图成果" />
+      <div class="tag">🏔 实践后 · 3D 地图成果</div>
+      <div class="cap"><div class="t">AI 生成的空间叙事地图</div><div class="m">📍走访点位　🛣走访路线　🔥帮扶热力　🗂点击弹出成果卡</div></div>
+    </div>
+
+    <div class="side">
+      <div class="qr">
+        <img src="/poster-qr.png" alt="GitHub 二维码" />
+        <div class="qt">扫码看源码</div>
+        <div class="qb">github.com/gym12336/<br>DigitalVillageInitiative</div>
+      </div>
+      <div class="stackbox">
+        <div class="lab">技术栈 · TECH STACK</div>
+        <div class="tags">
+          <span class="tg">Vue 3</span><span class="tg">DeepSeek</span><span class="tg">高德 3D</span>
+          <span class="tg">SQLite</span><span class="tg">Express</span><span class="tg">Vitest·TDD</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
