@@ -10,20 +10,34 @@
 
     <!-- Content -->
     <div class="guide-content">
-      <article class="guide-article" v-html="html"></article>
+      <article ref="articleRef" class="guide-article" v-html="html" @click="onArticleClick"></article>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { marked } from 'marked'
 import mdRaw from '@/../docs/builder-使用-guide.md?raw'
 
 const router = useRouter()
+const articleRef = ref(null)
+
+marked.setOptions({ headerIds: true })
 
 const html = computed(() => marked(mdRaw))
+
+function onArticleClick(e) {
+  const anchor = e.target.closest('a[href^="#"]')
+  if (!anchor) return
+  e.preventDefault()
+  const id = anchor.getAttribute('href').slice(1)
+  const el = document.getElementById(id)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
 
 function goBack() {
   if (window.opener) {
