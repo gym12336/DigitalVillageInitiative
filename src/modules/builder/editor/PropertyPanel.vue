@@ -1326,6 +1326,24 @@ const editingChild = computed(() => {
   return null
 })
 
+// AI fill context-aware computed properties
+// Resolve to the child being edited (View B) or fall back to the top-level component (View A)
+const aiFillComponentType = computed(() => {
+  const child = editingChild.value
+  if (child) return child.type
+  return comp.value?.type || ''
+})
+
+const aiFillChartType = computed(() => {
+  const child = editingChild.value
+  if (child && child.type === 'chart') return child.props?.chartType || 'bar'
+  return comp.value?.props?.chartType || 'bar'
+})
+
+const aiFillTarget = computed(() => {
+  return editingChild.value || comp.value
+})
+
 const availableLayouts = computed(() => {
   if (!comp.value || !comp.value.props) return []
   const sc = comp.value.props.slotCount || 2
