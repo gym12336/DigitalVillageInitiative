@@ -7,3 +7,4 @@ export { SPECIALTIES_SYSTEM, buildSpecialtiesUserPrompt } from './specialtiesPro
 export { FESTIVALS_SYSTEM, buildFestivalsUserPrompt } from './festivalsPrompt.js'
 export { SECTIONS_SYSTEM, buildSectionsUserPrompt } from './sectionsPrompt.js'
 export { GUIDE_SYSTEM, buildGuideUserPrompt } from './guidePrompt.js'
+export { INDEX_SYSTEM, buildIndexUserPrompt, EXTRACT_SYSTEM, buildExtractUserPrompt } from './builderAiPrompt.js'

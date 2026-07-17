@@ -70,12 +70,12 @@ async function onPick(t, e) {
       msg.value = `导入 ${r.imported} 个文件${skip ? `（跳过 ${skip} 个）` : ''}`
     } else if (t.mode === 'parse') {
       const { media, text } = await extractAndStoreDoc(props.dossierId, file)
-      const item = { type: KIND_TO_TYPE[media.kind] || '文档', name: media.name, note: '', url: media.url, kind: media.kind, ext: media.ext, text: text || '' }
+      const item = { type: KIND_TO_TYPE[media.kind] || '文档', name: media.name, note: '', url: media.url, kind: media.kind, ext: media.ext, text: text || '', rawText: media.rawText || text || '', _index: media._index || null }
       emit('imported', { materials: [item], drafts: null })
       msg.value = `「${media.name}」已上传并解析，请在素材栏中点击「AI 提取」`
     } else {
       const media = await uploadMedia(props.dossierId, file)
-      const item = { type: KIND_TO_TYPE[media.kind] || '其他', name: media.name, note: '', url: media.url, kind: media.kind, ext: media.ext }
+      const item = { type: KIND_TO_TYPE[media.kind] || '其他', name: media.name, note: '', url: media.url, kind: media.kind, ext: media.ext, rawText: media.rawText || '', _index: media._index || null }
       emit('imported', { materials: [item], drafts: null })
       msg.value = `「${media.name}」已上传`
     }

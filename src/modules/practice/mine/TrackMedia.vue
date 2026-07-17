@@ -109,6 +109,8 @@ async function onRowFile(i, e) {
       row.kind = media.kind
       row.ext = media.ext
       row.text = text || ''
+      row.rawText = media.rawText || text || ''
+      row._index = media._index || null
     } else {
       const media = await uploadMedia(props.dossierId, file)
       row.name = row.name || media.name
@@ -116,6 +118,8 @@ async function onRowFile(i, e) {
       row.url = media.url
       row.kind = media.kind
       row.ext = media.ext
+      row.rawText = media.rawText || ''
+      row._index = media._index || null
     }
     uploadMsg.value = '上传成功 ✓'
     emit('change')

@@ -12,6 +12,6 @@ import SiteFooter from '@/components/SiteFooter.vue'
 import '@/assets/theme/theme.css'
 
 const route = useRoute()
-const isEditorRoute = computed(() => route.path.startsWith('/builder/editor') || route.path.startsWith('/builder/display'))
+const isEditorRoute = computed(() => route.path.startsWith('/builder/editor') || route.path.startsWith('/builder/display') || route.path.startsWith('/builder/guide'))
 const isPreviewRoute = computed(() => route.path.startsWith('/builder/preview'))
 </script>

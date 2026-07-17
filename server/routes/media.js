@@ -6,6 +6,7 @@ import { makeAuth } from '../middleware/auth.js'
 import { assertMember } from '../services/teamService.js'
 import { storeFile, SIZE_LIMITS } from '../services/mediaService.js'
 import { extractText, isParsable, kindOf } from '../lib/fileText.js'
+import { indexMaterial } from '../services/builderAiService.js'
 import { extractFromText } from '../services/practiceExtractService.js'
 import { summarize } from '../services/practiceSummaryService.js'
 import { editCollected } from '../services/practiceEditService.js'
@@ -71,6 +72,24 @@ export function makeMediaRouter({ db, secret, uploadDir }) {
       assertDossierMember(db, req.user, dossierId)
 
       const media = await storeFile({ baseDir: uploadDir, dossierId, file: req.file })
+
+      // —— Layer 1: 附加 rawText + AI 索引（可解析文件） ——
+      if (isParsable(req.file.originalname)) {
+        try {
+          const { text, truncated } = await extractText(req.file.buffer, req.file.originalname)
+          media.rawText = text.slice(0, 8000)
+          // AI 索引（失败不阻塞上传）
+          const { _index, source } = await indexMaterial(media.rawText, req.file.originalname)
+          media._index = _index
+          media._indexSource = source
+        } catch (e) {
+          // 文本提取或索引失败：上传仍成功，rawText / _index 留空
+          console.warn('[media] 上传后索引失败：', e?.message || e)
+          media._index = null
+          media._indexSource = 'error'
+        }
+      }
+
       res.status(201).json({ media })
     } catch (e) {
       next(e)
@@ -112,6 +131,19 @@ export function makeMediaRouter({ db, secret, uploadDir }) {
       }
       const media = await storeFile({ baseDir: uploadDir, dossierId, file: req.file })
       const { text, truncated } = await extractText(req.file.buffer, req.file.originalname)
+      media.rawText = text.slice(0, 8000)
+
+      // AI 索引（失败不阻塞）
+      try {
+        const { _index, source } = await indexMaterial(media.rawText, req.file.originalname)
+        media._index = _index
+        media._indexSource = source
+      } catch (e) {
+        console.warn('[media] extract-and-store 索引失败：', e?.message || e)
+        media._index = null
+        media._indexSource = 'error'
+      }
+
       res.status(201).json({ media, text, truncated })
     } catch (e) {
       next(e)
