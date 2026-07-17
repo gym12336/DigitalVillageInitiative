@@ -30,6 +30,7 @@
         <span class="tb-sep"></span>
         <button class="tb-btn primary" @click="onSave">💾 保存</button>
         <button class="tb-btn primary" @click="onPreview">👁 预览</button>
+        <button class="tb-btn" @click="openGuide" title="使用指南">📖 文档</button>
       </div>
     </div>
 
@@ -345,6 +346,8 @@ const map3dComponents = computed(() =>
 )
 
 // ---- Actions ----
+
+function openGuide() { router.push('/builder/guide') }
 
 function goBack() { router.push(props.dossierId ? `/builder?dossierId=${props.dossierId}` : '/builder') }
 function addToCanvas(type) {
