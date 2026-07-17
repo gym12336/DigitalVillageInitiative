@@ -1677,6 +1677,7 @@ async function onAiFillDatatable(dtComp) {
         })
       })
     }
+    pushHistory()
   } catch (e) {
     console.warn('[datatable AI fill]', e?.message || e)
   } finally {
