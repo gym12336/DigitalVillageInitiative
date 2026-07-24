@@ -31,13 +31,11 @@
 <script setup>
 import { computed } from 'vue'
 import { analyzeGaps } from './gapAnalysis.js'
+import { resolveTargets } from './progressTargets.js'
 
 const props = defineProps({
   dossier: { type: Object, required: true },
 })
-
-const MATERIAL_MIN = 3
-const PEOPLE_MIN = 2
 
 const analysis = computed(() => analyzeGaps(props.dossier))
 
@@ -45,6 +43,7 @@ const analysis = computed(() => analyzeGaps(props.dossier))
 const dims = computed(() => {
   const plan = props.dossier.plan || {}
   const collected = props.dossier.collected || {}
+  const targets = resolveTargets(plan) // 材料/人物目标：AI 分析优先，缺则默认
   const phases = Array.isArray(plan.phases) ? plan.phases : []
   const track = phases.find((p) => p && p.stage === 'track')
   const tasks = track && Array.isArray(track.tasks) ? track.tasks : []
@@ -62,8 +61,8 @@ const dims = computed(() => {
   return [
     { key: 'task', label: '任务', ratio: ratio(doneTasks, tasks.length), detail: tasks.length ? `${doneTasks}/${tasks.length}` : '无任务' },
     { key: 'metric', label: '指标', ratio: ratio(metricDone, planMetrics.length), detail: planMetrics.length ? `${metricDone}/${planMetrics.length}` : '无指标' },
-    { key: 'material', label: '材料', ratio: Math.min(1, materials.length / MATERIAL_MIN), detail: `${materials.length}/${MATERIAL_MIN}` },
-    { key: 'people', label: '人物', ratio: Math.min(1, people.length / PEOPLE_MIN), detail: `${people.length}/${PEOPLE_MIN}` },
+    { key: 'material', label: '材料', ratio: Math.min(1, materials.length / targets.material), detail: `${materials.length}/${targets.material}` },
+    { key: 'people', label: '人物', ratio: Math.min(1, people.length / targets.people), detail: `${people.length}/${targets.people}` },
   ]
 })
 

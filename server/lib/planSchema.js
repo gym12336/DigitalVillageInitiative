@@ -53,6 +53,27 @@ function normTask(t) {
   }
 }
 
+// 规范化 AI 建议的采集目标(材料/人物数量 + 四维权重)。
+// 材料/人物任一无效则整体丢弃 → 前端回落 progressTargets 默认值(单一兜底源)。
+// 权重缺失/非法按 1(基准)处理,等权即退化为均值,与旧行为一致。
+function normCollectTargets(v) {
+  if (!v || typeof v !== 'object') return null
+  const int = (x, lo, hi) => {
+    const n = Math.round(Number(x))
+    return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null
+  }
+  const material = int(v.material, 1, 200)
+  const people = int(v.people, 1, 100)
+  if (material == null || people == null) return null
+  const wIn = v.weights && typeof v.weights === 'object' ? v.weights : {}
+  const w = (x) => {
+    const n = Number(x)
+    return Number.isFinite(n) && n > 0 ? Math.min(5, n) : 1
+  }
+  const weights = { task: w(wIn.task), metric: w(wIn.metric), material: w(wIn.material), people: w(wIn.people) }
+  return { material, people, weights }
+}
+
 /**
  * 校验并规范化 LLM 返回。合格返回 { ok:true, plan }；不合格 { ok:false, reason }。
  * 规则：
@@ -107,6 +128,8 @@ export function validatePlanShape(input) {
     risks: normStringArray(input.risks),
     phases,
   }
+  const collectTargets = normCollectTargets(input.collectTargets)
+  if (collectTargets) plan.collectTargets = collectTargets
   return { ok: true, plan }
 }
 

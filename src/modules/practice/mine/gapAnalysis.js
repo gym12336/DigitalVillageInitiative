@@ -1,9 +1,8 @@
 // 对照方案分析缺口：输入档案，输出缺口提醒清单。纯函数。
 // 每条缺口 { type, level, message }，level: 'warn' | 'tip'。
 
-// 阈值：低于则提醒补齐。
-const MATERIAL_MIN = 3 // 材料建议数
-const PEOPLE_MIN = 2 // 人物访谈建议数
+// 阈值/权重：优先取方案里 AI 分析的目标，缺则回落默认。与进度看板共用同一来源。
+import { resolveTargets } from './progressTargets.js'
 
 /**
  * 分析档案缺口。返回 { gaps: [{type, level, message}], complete: boolean }。
@@ -19,6 +18,7 @@ export function analyzeGaps(dossier, now = Date.now()) {
   const metricValues = Array.isArray(collected.metricValues) ? collected.metricValues : []
   const materials = Array.isArray(collected.materials) ? collected.materials : []
   const people = Array.isArray(collected.people) ? collected.people : []
+  const targets = resolveTargets(plan)
 
   // 1) 方案还没生成
   if (!plan.topic && !planMetrics.length) {
@@ -58,25 +58,25 @@ export function analyzeGaps(dossier, now = Date.now()) {
   }
 
   // 3) 材料数量偏少
-  if (materials.length < MATERIAL_MIN) {
+  if (materials.length < targets.material) {
     gaps.push({
       type: 'material-few',
       level: 'tip',
-      message: `已登记 ${materials.length} 份材料，建议补到 ${MATERIAL_MIN} 份以上（照片、访谈记录、调研笔记等），成果卡会更充实。`,
+      message: `已登记 ${materials.length} 份材料，建议补到 ${targets.material} 份以上（照片、访谈记录、调研笔记等），成果卡会更充实。`,
     })
   }
 
   // 4) 人物访谈数量建议
-  if (people.length < PEOPLE_MIN) {
+  if (people.length < targets.people) {
     gaps.push({
       type: 'people-few',
       level: 'tip',
-      message: `已记录 ${people.length} 位人物，建议至少访谈 ${PEOPLE_MIN} 位，人物故事墙才立得住。`,
+      message: `已记录 ${people.length} 位人物，建议至少访谈 ${targets.people} 位，人物故事墙才立得住。`,
     })
   }
 
   // 5) 时段过半但进度不足：对照 startDate/endDate 与整体完成度做动态督进。
-  const pace = computePace(dossier, plan, collected, planMetrics, materials, people, now)
+  const pace = computePace(dossier, plan, collected, planMetrics, materials, people, now, targets)
   if (pace && pace.elapsedRatio > 0.5 && pace.progress < 0.5) {
     gaps.push({
       type: 'pace-slow',
@@ -90,20 +90,24 @@ export function analyzeGaps(dossier, now = Date.now()) {
 }
 
 // 计算时段进度与整体完成度。缺时段信息返回 null（不参与督进）。
-// 整体完成度 = 任务/指标/材料/人物 四维完成率的均值（各维无目标则不计入）。
-function computePace(dossier, plan, collected, planMetrics, materials, people, now) {
+// 整体完成度 = 任务/指标/材料/人物 四维完成率的「加权」均值（各维无目标则不计入）。
+// 权重来自方案 AI 分析(targets.weights)，缺则等权 → 退化为普通均值，与旧行为一致。
+function computePace(dossier, plan, collected, planMetrics, materials, people, now, targets) {
   const start = Date.parse(dossier.startDate)
   const end = Date.parse(dossier.endDate)
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
   const elapsedRatio = Math.max(0, Math.min(1, (now - start) / (end - start)))
 
-  const dims = []
+  const w = targets.weights
+  let sum = 0
+  let wsum = 0
+  const add = (ratio, weight) => { sum += ratio * weight; wsum += weight }
 
   // 任务维：track 段任务勾选率
   const phases = Array.isArray(plan.phases) ? plan.phases : []
   const track = phases.find((p) => p && p.stage === 'track')
   const tasks = track && Array.isArray(track.tasks) ? track.tasks : []
-  if (tasks.length) dims.push(tasks.filter((t) => t.done).length / tasks.length)
+  if (tasks.length) add(tasks.filter((t) => t.done).length / tasks.length, w.task)
 
   // 指标维：计划指标里前后值都填齐的比例
   if (planMetrics.length) {
@@ -111,14 +115,14 @@ function computePace(dossier, plan, collected, planMetrics, materials, people, n
     const filled = new Set(
       metricValues.filter((m) => isFilled(m.before) && isFilled(m.after)).map((m) => m.name),
     )
-    dims.push(planMetrics.filter((pm) => filled.has(pm.name)).length / planMetrics.length)
+    add(planMetrics.filter((pm) => filled.has(pm.name)).length / planMetrics.length, w.metric)
   }
 
-  // 材料/人物维：按建议阈值封顶为 1
-  dims.push(Math.min(1, materials.length / MATERIAL_MIN))
-  dims.push(Math.min(1, people.length / PEOPLE_MIN))
+  // 材料/人物维：按建议目标封顶为 1
+  add(Math.min(1, materials.length / targets.material), w.material)
+  add(Math.min(1, people.length / targets.people), w.people)
 
-  const progress = dims.length ? dims.reduce((a, b) => a + b, 0) / dims.length : 0
+  const progress = wsum > 0 ? sum / wsum : 0
   return { elapsedRatio, progress }
 }
 

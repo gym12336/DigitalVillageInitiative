@@ -129,4 +129,33 @@ describe('server/lib/planSchema.validatePlanShape', () => {
     expect(r.plan.methods).toEqual([])
     expect(r.plan.risks).toEqual([])
   })
+
+  it('collectTargets 合法：规范化材料/人物 + 四维权重', () => {
+    const raw = {
+      phases: buildPhases(),
+      collectTargets: { material: 12, people: 6, weights: { task: 1, metric: 2, material: 1, people: 3 } },
+    }
+    const r = validatePlanShape(raw)
+    expect(r.ok).toBe(true)
+    expect(r.plan.collectTargets).toEqual({
+      material: 12, people: 6, weights: { task: 1, metric: 2, material: 1, people: 3 },
+    })
+  })
+
+  it('collectTargets 缺材料/人物 → 整体丢弃（前端回落默认）', () => {
+    const r = validatePlanShape({ phases: buildPhases(), collectTargets: { weights: { task: 3 } } })
+    expect(r.ok).toBe(true)
+    expect(r.plan.collectTargets).toBeUndefined()
+  })
+
+  it('collectTargets 越界值被钳制，非法权重回落为 1', () => {
+    const raw = {
+      phases: buildPhases(),
+      collectTargets: { material: 9999, people: 0.2, weights: { task: -5, metric: 'x', material: 99, people: 2 } },
+    }
+    const r = validatePlanShape(raw)
+    expect(r.plan.collectTargets.material).toBe(200) // 上限
+    expect(r.plan.collectTargets.people).toBe(1) // 下限(round(0.2)=0→钳到1)
+    expect(r.plan.collectTargets.weights).toEqual({ task: 1, metric: 1, material: 5, people: 2 })
+  })
 })

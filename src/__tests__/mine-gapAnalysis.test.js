@@ -99,4 +99,38 @@ describe('analyzeGaps', () => {
     const { gaps } = analyzeGaps(makeDossier())
     expect(gaps.some((g) => g.type === 'pace-slow')).toBe(false)
   })
+
+  it('AI 目标(collectTargets)优先于默认阈值：材料建议数随方案走', () => {
+    const d = makeDossier({
+      plan: { topic: 'x', metrics: [], collectTargets: { material: 20, people: 10 } },
+      collected: { metricValues: [], materials: Array(10).fill({ name: 'm' }), people: [] },
+    })
+    const { gaps } = analyzeGaps(d)
+    const mat = gaps.find((g) => g.type === 'material-few')
+    // 10 份 < 目标 20 → 仍提醒，且文案用 AI 目标值 20（非默认 8）
+    expect(mat).toBeTruthy()
+    expect(mat.message).toContain('20')
+  })
+
+  it('权重影响整体完成度：低权维度未做也不易触发 pace-slow', () => {
+    // 任务/指标全空(完成度 0)，但材料/人物做满；把材料/人物权重压到极高、任务/指标压低，
+    // 加权完成度被拉高越过 0.5，不报 pace-slow。
+    const base = {
+      startDate: '2026-07-01',
+      endDate: '2026-07-11',
+      plan: {
+        topic: '非遗',
+        metrics: [{ name: '受访手艺人数', unit: '人' }],
+        phases: [{ stage: 'track', tasks: [{ text: 'a', done: false }, { text: 'b', done: false }] }],
+        collectTargets: { material: 2, people: 2, weights: { task: 1, metric: 1, material: 20, people: 20 } },
+      },
+      collected: {
+        metricValues: [],
+        materials: [{ name: 'a' }, { name: 'b' }],
+        people: [{ name: '甲' }, { name: '乙' }],
+      },
+    }
+    const { gaps } = analyzeGaps(base, new Date('2026-07-09').getTime())
+    expect(gaps.some((g) => g.type === 'pace-slow')).toBe(false)
+  })
 })

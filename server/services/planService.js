@@ -24,9 +24,17 @@ const SYSTEM_PROMPT = [
   '    {"stage": "plan",   "title": "实践前准备", "tasks": [{"text": string, "output": string, "done": false}]},',
   '    {"stage": "track",  "title": "实践中执行", "tasks": [...]},',
   '    {"stage": "result", "title": "实践后总结", "tasks": [...]}',
-  '  ]',
+  '  ],',
+  '  "collectTargets": {              // 采集进度看板的建议目标，按本次实践的选题/规模/天数判断',
+  '    "material": number,            // 建议采集的材料份数（照片/访谈记录/调研笔记等），一般 6–20',
+  '    "people": number,              // 建议访谈的人物数，一般 3–10',
+  '    "weights": {                   // 四维在「整体完成度」里的重要性权重，各 1–5，越重要越大',
+  '      "task": number, "metric": number, "material": number, "people": number',
+  '    }',
+  '  }',
   '}',
   '每段 tasks 3–6 条，具体可执行，text 要贴合给定 idea 与目标村，output 描述交付物；不要抽象口号，不要重复。',
+  'collectTargets 要贴合选题：如非遗/文化类应多访谈人物（people 权重高），产业/数据类应重指标与材料。',
 ].join('\n')
 
 function truncate(s, n) {

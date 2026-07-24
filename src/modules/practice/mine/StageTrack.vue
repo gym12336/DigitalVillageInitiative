@@ -569,11 +569,13 @@ function onExtracted(r) { mergeDraft(r) }
 
 // —— AI 自然语言编辑：待确认操作区 ——
 // 给 TrackExtract 的四桶精简快照(只带 AI 匹配/改动需要的字段)。
+// 快照须包含每桶「所有可编辑字段」——AI 看不到的字段无法同步修改。
+// 例:身份既在 role 又写进 highlight/story,漏传就只能改到 role,展示标签(highlight)不同步。
 const editSnapshot = computed(() => ({
-  people: state.people.map((p) => ({ name: p.name, role: p.role, quote: p.quote, category: p.category })),
-  metrics: state.metricValues.map((m) => ({ name: m.name, before: m.before, after: m.after, unit: m.unit, category: m.category })),
-  places: state.places.map((p) => ({ name: p.name, date: p.date, event: p.event, category: p.category })),
-  materials: findingItems.value.map((m) => ({ name: m.name, summary: m.summary, theme: m.theme })),
+  people: state.people.map((p) => ({ name: p.name, role: p.role, quote: p.quote, story: p.story, highlight: p.highlight, category: p.category })),
+  metrics: state.metricValues.map((m) => ({ name: m.name, before: m.before, after: m.after, unit: m.unit, insight: m.insight, category: m.category })),
+  places: state.places.map((p) => ({ name: p.name, date: p.date, event: p.event, note: p.note, category: p.category })),
+  materials: findingItems.value.map((m) => ({ name: m.name, note: m.note, summary: m.summary, theme: m.theme })),
 }))
 
 // AI 提议的待确认操作:每条 { op, desc:{label,action,text}, applied:false }。
@@ -804,7 +806,19 @@ const completeness = computed(() => [
 ])
 
 // 传给 TrackProgress 的档案：并进当前编辑态，实时反映未保存的采集。
-const dossierForAnalysis = computed(() => ({ ...props.dossier, collected: { ...state } }))
+// 用 .slice() 而非 {...state}：展开只读到数组引用，push 不换引用 → computed 不重算 →
+// 上传/采纳后看板不刷新。slice 遍历数组内容，建立对元素与 length 的依赖，变更即重算。
+const dossierForAnalysis = computed(() => ({
+  ...props.dossier,
+  collected: {
+    metricValues: state.metricValues.slice(),
+    materials: state.materials.slice(),
+    people: state.people.slice(),
+    places: state.places.slice(),
+    summary: state.summary,
+    highlights: state.highlights.slice(),
+  },
+}))
 
 // —— 阶段任务（track 段）——
 const trackPhase = computed(() => {
