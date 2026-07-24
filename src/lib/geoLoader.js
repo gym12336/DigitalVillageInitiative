@@ -2,8 +2,9 @@
 // DataV 约定：<adcode>_full.json 含下级行政区；<adcode>.json 仅该区域自身边界。
 // 末级区县通常没有 _full.json，故失败后回退到自身边界，保证地图仍能显示。
 const LOCAL_FULL = { '100000': '/geo/100000_full.json' }
-const DATAV = (adcode) => `https://geo.datav.aliyun.com/areas_v3/bound/${adcode}_full.json`
-const DATAV_SELF = (adcode) => `https://geo.datav.aliyun.com/areas_v3/bound/${adcode}.json`
+// 走后端代理：DataV 对浏览器直连有来源校验，部署后会 403；由后端带 Referer 代拉。
+const DATAV = (adcode) => `/api/geo/${adcode}_full.json`
+const DATAV_SELF = (adcode) => `/api/geo/${adcode}.json`
 
 async function defaultFetcher(url) {
   const res = await fetch(url)
