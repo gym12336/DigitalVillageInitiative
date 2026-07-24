@@ -1,0 +1,31 @@
+# 数乡计划 Nginx 反向代理模板。
+# 用法：
+#   1. 把 shuxiang.example.com 换成你的真实域名
+#   2. cp 到 /etc/nginx/sites-available/shuxiang
+#   3. ln -s /etc/nginx/sites-available/shuxiang /etc/nginx/sites-enabled/
+#   4. nginx -t && systemctl reload nginx
+#   5. certbot --nginx -d 你的域名   # 自动加 443/证书/跳转
+#
+# HTTPS 由 certbot 自动补全，本文件只需写 80 段。
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name shuxiang.example.com;   # ← 改成你的域名
+
+    # 允许上传较大的实践材料 / zip 包（默认 1M 太小）
+    client_max_body_size 50M;
+
+    location / {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # SSE / 长连接兜底（当前用不到，留着无害）
+        proxy_set_header Connection '';
+        proxy_read_timeout 300s;
+    }
+}
