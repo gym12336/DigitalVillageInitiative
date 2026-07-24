@@ -1,0 +1,2 @@
+# Shell 脚本强制 LF 行尾——CRLF 会让 Linux 服务器上执行报 bad interpreter。
+*.sh text eol=lf
