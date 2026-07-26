@@ -30,14 +30,14 @@ const insert = db.prepare(`
     summary, intro, cover, cert_level, cert_label, coord_lat, coord_lng,
     views, favorites, practices,
     honors, tags, gallery, guide, socials, manager,
-    facts, timeline, specialties, festivals, sections,
+    facts, timeline, specialties, festivals, sections, people,
     created_at, updated_at
   ) VALUES (
     @id, @name, @fullName, @province, @city, @district, @town,
     @summary, @intro, @cover, @certLevel, @certLabel, @coordLat, @coordLng,
     @views, @favorites, @practices,
     @honors, @tags, @gallery, @guide, @socials, @manager,
-    @facts, @timeline, @specialties, @festivals, @sections,
+    @facts, @timeline, @specialties, @festivals, @sections, @people,
     @now, @now
   )
 `)
@@ -73,6 +73,7 @@ const seed = db.transaction(() => {
       specialties: JSON.stringify(v.specialties || []),
       festivals: JSON.stringify(v.festivals || []),
       sections: JSON.stringify(v.sections || {}),
+      people: JSON.stringify(v.people || []),
       now,
     })
     result.changes ? count.inserted++ : count.skipped++

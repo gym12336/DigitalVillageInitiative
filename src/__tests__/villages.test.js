@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import villages from '@/data/villages.json'
-import { validateVillages, toScatterPoints, filterByRegion } from '@/lib/villages.js'
+import { validateVillages, toScatterPoints, filterByRegion, aggregateByRegion } from '@/lib/villages.js'
 
 const CORE = ['id', 'name', 'fullName', 'province', 'city', 'district', 'adcode', 'coord', 'type', 'summary', 'status']
 
@@ -68,5 +68,46 @@ describe('villages 数据与库函数', () => {
 
   it('filterByRegion null region 返回全部', () => {
     expect(filterByRegion(villages, null).length).toBe(villages.length)
+  })
+
+  // —— aggregateByRegion：地图分级填色的区域计数 ——
+  const SAMPLE = [
+    { id: '1', name: 'a', province: '湖北省', city: '武汉市', district: '江夏区' },
+    { id: '2', name: 'b', province: '湖北省', city: '武汉市', district: '黄陂区' },
+    { id: '3', name: 'c', province: '湖北省', city: '咸宁市', district: '咸安区' },
+    { id: '4', name: 'd', province: '河南省', city: '郑州市', district: '中原区' },
+  ]
+
+  it('全国层级按 province 聚合村庄数量', () => {
+    const out = aggregateByRegion(SAMPLE, { level: 'country' })
+    expect(out).toEqual([
+      { name: '湖北省', value: 3 },
+      { name: '河南省', value: 1 },
+    ])
+  })
+
+  it('省层级按 city 聚合，且先按 province 过滤', () => {
+    const out = aggregateByRegion(SAMPLE, { level: 'province', name: '湖北省' })
+    expect(out).toEqual([
+      { name: '武汉市', value: 2 },
+      { name: '咸宁市', value: 1 },
+    ])
+  })
+
+  it('市层级按 district 聚合', () => {
+    const out = aggregateByRegion(SAMPLE, { level: 'city', name: '武汉市' })
+    expect(out).toEqual([
+      { name: '江夏区', value: 1 },
+      { name: '黄陂区', value: 1 },
+    ])
+  })
+
+  it('district（末级）无下级可聚合，返回空数组', () => {
+    expect(aggregateByRegion(SAMPLE, { level: 'district', name: '江夏区' })).toEqual([])
+  })
+
+  it('缺失聚合字段的村庄被跳过', () => {
+    const out = aggregateByRegion([{ id: 'x', name: 'x' }], { level: 'country' })
+    expect(out).toEqual([])
   })
 })

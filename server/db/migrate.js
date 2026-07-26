@@ -23,6 +23,19 @@ function hasColumn(db, table, column) {
 }
 
 /**
+ * 升级 villages 表：新增 cover_source 和 cover_updated_at 列（封面系统 v1）。
+ * 幂等：靠 hasColumn 判断是否已升级。
+ */
+function upgradeVillageCover(db) {
+  if (!hasColumn(db, 'villages', 'cover_source')) {
+    db.exec("ALTER TABLE villages ADD COLUMN cover_source TEXT NOT NULL DEFAULT ''")
+  }
+  if (!hasColumn(db, 'villages', 'cover_updated_at')) {
+    db.exec("ALTER TABLE villages ADD COLUMN cover_updated_at TEXT NOT NULL DEFAULT ''")
+  }
+}
+
+/**
  * 一次性升级：把旧的 users.team_id（一人一队）搬进 memberships，再删该列。
  * 幂等：靠「users 是否仍有 team_id 列」判断只跑一次；重复启动安全。
  * 全部在一个同步事务里，全或无。
@@ -112,6 +125,9 @@ export function migrate(db, now = new Date().toISOString()) {
 
   // 从旧「一人一队」结构升级（幂等，只在旧库跑一次）。
   upgradeToMemberships(db, now)
+
+  // 封面系统 v1：新增 cover_source / cover_updated_at 列（幂等）。
+  upgradeVillageCover(db)
 }
 
 export { SEED_TEAMS }

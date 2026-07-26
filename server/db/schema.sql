@@ -113,12 +113,32 @@ CREATE TABLE IF NOT EXISTS villages (
   specialties  TEXT NOT NULL DEFAULT '[]',
   festivals    TEXT NOT NULL DEFAULT '[]',
   sections     TEXT NOT NULL DEFAULT '{}',
+  people       TEXT NOT NULL DEFAULT '[]',             -- [{name,role,story?},...] 乡村人物，队员实地采集录入
   created_at   TEXT NOT NULL,
   updated_at   TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_villages_province ON villages(province);
 CREATE INDEX IF NOT EXISTS idx_villages_name ON villages(name);
+
+-- ============================================================
+-- 封面投稿审核表（队伍上传实拍 → 管理员审核 → 替换村庄封面）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS cover_submissions (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  village_id   TEXT NOT NULL REFERENCES villages(id),
+  url          TEXT NOT NULL,                  -- 上传后的图片路径
+  submitter    TEXT NOT NULL,                  -- 上传者 display_name
+  team_name    TEXT NOT NULL DEFAULT '',       -- 所属实践队
+  team_id      INTEGER,                        -- 队伍ID（可空）
+  status       TEXT NOT NULL DEFAULT 'pending',-- 'pending'|'approved'|'rejected'
+  review_note  TEXT NOT NULL DEFAULT '',        -- 审核备注/驳回理由
+  reviewed_by  TEXT NOT NULL DEFAULT '',        -- 审核人
+  created_at   TEXT NOT NULL,
+  reviewed_at  TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_cover_submissions_village ON cover_submissions(village_id);
+CREATE INDEX IF NOT EXISTS idx_cover_submissions_status ON cover_submissions(status);
 
 -- ============================================================
 -- 乡村之声:需求表 + 问答表

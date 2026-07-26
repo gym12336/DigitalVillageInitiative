@@ -76,6 +76,32 @@ export async function fetchVillage(id) {
   }
 }
 
+/** 浏览量 +1（进入详情页时调用）。返回最新 views；失败静默返回 null，不打断页面。 */
+export async function recordView(id) {
+  try {
+    const res = await fetch(`${BASE}/${encodeURIComponent(id)}/view`, { method: 'POST' })
+    if (!res.ok) return null
+    return (await res.json()).views
+  } catch {
+    return null
+  }
+}
+
+/** 收藏数 ±1。delta 传 1（收藏）或 -1（取消）。返回最新 favorites；失败返回 null。 */
+export async function toggleFavorite(id, delta) {
+  try {
+    const res = await fetch(`${BASE}/${encodeURIComponent(id)}/favorite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ delta }),
+    })
+    if (!res.ok) return null
+    return (await res.json()).favorites
+  } catch {
+    return null
+  }
+}
+
 /**
  * 获取全部村庄（兜底：内部调分页接口拉一大页）。
  * 供 Gallery/Honors/Tags/List 等需要全量数据的横向页使用。

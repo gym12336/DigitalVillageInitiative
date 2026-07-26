@@ -28,12 +28,38 @@
     </div>
 
     <p v-if="msg" class="up-msg" :class="{ err: msgErr }">{{ msg }}</p>
+
+    <!-- 村庄封面投稿 -->
+    <div class="cover-submit">
+      <h3 class="cover-submit-title">📸 投稿村庄封面</h3>
+      <p class="cover-submit-desc">拍摄的村庄实景照片可投稿为封面，审核通过后替换 AI 生成封面。</p>
+      <div class="cover-submit-row">
+        <select v-model="coverVillageId" class="cover-select">
+          <option value="">选择村庄…</option>
+          <option v-for="v in villageList" :key="v.id" :value="v.id">{{ v.name }}</option>
+        </select>
+        <input
+          type="file"
+          accept="image/*"
+          :disabled="!coverVillageId || coverBusy"
+          class="cover-file"
+          @change="onCoverPick"
+        />
+        <button
+          class="cover-btn"
+          :disabled="!coverFile || coverBusy"
+          @click="submitCover"
+        >{{ coverBusy ? '提交中…' : '投稿封面' }}</button>
+      </div>
+      <p v-if="coverMsg" class="up-msg" :class="{ err: coverMsgErr }">{{ coverMsg }}</p>
+    </div>
   </section>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { uploadMedia, extractAndStoreDoc, importZip } from './mediaApi.js'
+import { getToken } from './api.js'
 
 const props = defineProps({
   dossierId: { type: String, required: true },
@@ -54,6 +80,59 @@ const types = [
 const busy = ref('')
 const msg = ref('')
 const msgErr = ref(false)
+
+// ── 封面投稿 ──
+const villageList = ref([])
+const coverVillageId = ref('')
+const coverFile = ref(null)
+const coverBusy = ref(false)
+const coverMsg = ref('')
+const coverMsgErr = ref(false)
+
+async function loadVillages() {
+  try {
+    const res = await fetch('/api/villages?pageSize=500')
+    const data = await res.json()
+    villageList.value = data.villages || []
+  } catch { /* ignore */ }
+}
+
+function onCoverPick(e) {
+  coverFile.value = e.target.files?.[0] || null
+  coverMsg.value = ''
+}
+
+async function submitCover() {
+  if (!coverVillageId.value || !coverFile.value || coverBusy.value) return
+  coverBusy.value = true
+  coverMsg.value = ''
+  coverMsgErr.value = false
+  try {
+    // 先上传图片
+    const media = await uploadMedia(props.dossierId, coverFile.value)
+    // 提交封面投稿
+    const token = getToken()
+    const headers = { 'Content-Type': 'application/json' }
+    if (token) headers.Authorization = `Bearer ${token}`
+    const res = await fetch('/api/covers/submit', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ villageId: coverVillageId.value, url: media.url }),
+    })
+    const data = await res.json()
+    if (data.error) { coverMsg.value = data.error; coverMsgErr.value = true; return }
+    coverMsg.value = `封面投稿已提交，等待审核。村庄: ${coverVillageId.value}`
+    coverFile.value = null
+    coverVillageId.value = ''
+  } catch (err) {
+    coverMsgErr.value = true
+    coverMsg.value = '投稿失败: ' + (err.message || '未知错误')
+  } finally {
+    coverBusy.value = false
+  }
+}
+
+onMounted(() => { loadVillages() })
 
 async function onPick(t, e) {
   const file = e.target.files && e.target.files[0]
@@ -117,4 +196,26 @@ async function onPick(t, e) {
 
 .up-msg { margin: .9rem 0 0; font-size: .84rem; color: var(--color-primary); }
 .up-msg.err { color: var(--color-highlight); }
+
+/* 封面投稿 */
+.cover-submit {
+  margin-top: 1.2rem; padding-top: 1.2rem;
+  border-top: 2px dashed var(--color-border);
+}
+.cover-submit-title { font-size: 1rem; color: var(--color-primary-dark); margin: 0 0 .3rem; }
+.cover-submit-desc { font-size: .8rem; color: var(--color-text-secondary); margin: 0 0 .7rem; }
+.cover-submit-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.cover-select {
+  padding: .45rem .7rem; border: 1px solid var(--color-border); border-radius: 8px;
+  background: var(--color-bg); color: var(--color-text); font-family: inherit; font-size: .85rem;
+  min-width: 140px;
+}
+.cover-file { font-size: .82rem; max-width: 200px; }
+.cover-btn {
+  padding: .45rem 1rem; border: 1px solid var(--color-primary); border-radius: 8px;
+  background: var(--color-primary); color: #fff; cursor: pointer; font-family: inherit;
+  font-size: .85rem; font-weight: 500; transition: all .15s;
+}
+.cover-btn:hover:not(:disabled) { filter: brightness(.92); }
+.cover-btn:disabled { opacity: .4; cursor: not-allowed; }
 </style>

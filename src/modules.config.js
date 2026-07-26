@@ -9,9 +9,8 @@ export const modules = [
     hook: '从历史沿革到特色资源，为每个村庄建一张会生长的数字名片。',
     metric: '156 个村庄档案',
     children: [
-      { name: '荣誉榜单', path: '/villages/honors', desc: '多维度名村排行' },
-      { name: '影像长廊', path: '/villages/gallery', desc: '各村实景图墙' },
-      { name: '分类浏览', path: '/villages/tags', desc: '按六大类标签逛村' },
+      { name: '名村榜单', path: '/villages/honors', desc: '多维度名村排行' },
+      { name: '数据图鉴', path: '/villages/atlas', desc: '可视化看懂名村家底' },
     ],
   },
   {

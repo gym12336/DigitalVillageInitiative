@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS villages (
   specialties  JSONB NOT NULL DEFAULT '[]',
   festivals    JSONB NOT NULL DEFAULT '[]',
   sections     JSONB NOT NULL DEFAULT '{}',
+  people       JSONB NOT NULL DEFAULT '[]',    -- [{name,role,story?},...] 乡村人物，队员实地采集录入
   field_sources JSONB NOT NULL DEFAULT '{}',    -- 字段来源追踪：{"fieldName":"manual"|"practice"|"auto"}
   -- 全文搜索向量（自动由触发器维护）
   search_vector tsvector,

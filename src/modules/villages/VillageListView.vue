@@ -47,6 +47,7 @@
       <!-- 页面头部 -->
       <header class="page-head">
         <p class="kicker">乡村百科</p>
+        <EncyclopediaNav />
         <div class="head-row">
           <div class="head-text">
             <h1>乡村百科 —— 一村一页，读懂中国乡村</h1>
@@ -111,25 +112,30 @@
             </div>
           </div>
 
-          <!-- 荣誉（竖向胶囊换行，带动态计数） -->
+          <!-- 荣誉（默认只列常见几项，可展开全部） -->
           <div class="fgroup">
             <p class="fgroup-title">荣誉</p>
             <div class="honor-wall" role="group" aria-label="荣誉筛选">
               <button class="honor-chip" :class="{ active: honor === '全部' }" @click="honor = '全部'">全部</button>
               <button
-                v-for="h in honorList"
+                v-for="h in visibleHonors"
                 :key="h.honor"
                 class="honor-chip"
                 :class="{ active: honor === h.honor, empty: honorCount(h.honor) === 0 }"
                 @click="honor = h.honor"
               >{{ h.honor }} · {{ honorCount(h.honor) }}</button>
+              <button
+                v-if="honorList.length > HONOR_PREVIEW"
+                class="honor-more"
+                @click="honorExpanded = !honorExpanded"
+              >{{ honorExpanded ? '收起' : `+${honorList.length - HONOR_PREVIEW} 更多` }}</button>
             </div>
           </div>
 
-          <!-- 特色标签（六大类，多选 AND） -->
+          <!-- 特色标签（六大类，多选 AND；每类默认只列热门几项，可展开） -->
           <div class="fgroup">
             <p class="fgroup-title">特色标签</p>
-            <div v-for="c in tagCategories" :key="c.cat" class="tag-cat">
+            <div v-for="c in visibleTagCategories" :key="c.cat" class="tag-cat">
               <span class="tag-cat-name">{{ c.cat }}</span>
               <div class="tag-chips">
                 <button
@@ -139,6 +145,11 @@
                   :class="{ active: selectedTags.includes(t.name), empty: !selectedTags.includes(t.name) && tagCount(t.name) === 0 }"
                   @click="toggleTag(t.name)"
                 >{{ t.name }} · {{ tagCount(t.name) }}</button>
+                <button
+                  v-if="c.hidden > 0"
+                  class="tag-more"
+                  @click="toggleTagCat(c.cat)"
+                >{{ tagCatExpanded[c.cat] ? '收起' : `+${c.hidden}` }}</button>
               </div>
             </div>
           </div>
@@ -170,10 +181,10 @@
 
           <template v-if="visibleVillages.length">
             <div v-if="viewMode === 'grid'" class="grid">
-              <VillageCard v-for="v in visibleVillages" :key="v.id" :village="v" />
+              <VillageCard v-for="v in pageData.items" :key="v.id" :village="v" />
             </div>
             <div v-else class="list">
-              <router-link v-for="v in visibleVillages" :key="v.id" class="list-row" :to="`/villages/${v.id}`">
+              <router-link v-for="v in pageData.items" :key="v.id" class="list-row" :to="`/villages/${v.id}`">
                 <div class="list-thumb" :style="{ backgroundImage: v.cover ? `url(${v.cover})` : 'none' }">
                   <span v-if="!v.cover" class="list-ph">{{ v.name.slice(0, 1) }}</span>
                 </div>
@@ -186,6 +197,19 @@
                   <span v-for="h in (v.honors || []).slice(0, 2)" :key="h" class="list-honor">{{ h }}</span>
                 </div>
               </router-link>
+            </div>
+
+            <!-- 分页器 -->
+            <div v-if="pageData.totalPages > 1" class="pager">
+              <button class="pg-btn" :disabled="page <= 1" @click="page--">‹ 上一页</button>
+              <button
+                v-for="p in pageWindow"
+                :key="p"
+                class="pg-num"
+                :class="{ active: p === pageData.page }"
+                @click="page = p"
+              >{{ p }}</button>
+              <button class="pg-btn" :disabled="page >= pageData.totalPages" @click="page++">下一页 ›</button>
             </div>
           </template>
           <p v-else class="empty">没有匹配的乡村，试试调整筛选或搜索关键词。</p>
@@ -205,8 +229,9 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import VillageCard from '@/components/VillageCard.vue'
+import EncyclopediaNav from '@/components/EncyclopediaNav.vue'
 import { fetchAllVillages } from '@/api/villages.js'
-import { buildRegionTree, filterVillages, sortVillages, allHonors, allTagsByCategory } from '@/lib/encyclopedia.js'
+import { buildRegionTree, filterVillages, sortVillages, allHonors, allTagsByCategory, paginate } from '@/lib/encyclopedia.js'
 
 const route = useRoute()
 
@@ -285,11 +310,28 @@ const regionPath = computed(() => {
   return [province.value, city.value, district.value].filter((x) => x && x !== '全部').join(' > ')
 })
 
-// —— 荣誉墙 ——
+// —— 荣誉墙（默认只显示常见前几项，避免侧栏被大量荣誉塞满） ——
 const honorList = computed(() => allHonors(villages.value))
+const HONOR_PREVIEW = 6
+const honorExpanded = ref(false)
+const visibleHonors = computed(() =>
+  honorExpanded.value ? honorList.value : honorList.value.slice(0, HONOR_PREVIEW))
 
-// —— 标签分类（六大类） ——
+// —— 标签分类（六大类；每类按热度降序，默认只列前几项，可逐类展开） ——
 const tagCategories = computed(() => allTagsByCategory(villages.value))
+const TAG_PREVIEW = 5
+const tagCatExpanded = ref({})
+function toggleTagCat(cat) { tagCatExpanded.value = { ...tagCatExpanded.value, [cat]: !tagCatExpanded.value[cat] } }
+const visibleTagCategories = computed(() =>
+  tagCategories.value.map((c) => {
+    const sorted = [...c.tags].sort((a, b) => b.count - a.count)
+    const expanded = !!tagCatExpanded.value[c.cat]
+    return {
+      cat: c.cat,
+      tags: expanded ? sorted : sorted.slice(0, TAG_PREVIEW),
+      hidden: expanded ? 0 : Math.max(0, sorted.length - TAG_PREVIEW),
+    }
+  }))
 
 // 当前筛选参数（不含排序，供结果与计数复用）
 const filterArgs = computed(() => ({
@@ -299,6 +341,28 @@ const filterArgs = computed(() => ({
 
 // —— 结果 ——
 const visibleVillages = computed(() => sortVillages(filterVillages(villages.value, filterArgs.value), sortBy.value))
+
+// —— 分页（每页 24，右侧结果分页浏览，不再一屏到底） ——
+const PAGE_SIZE = 24
+const page = ref(1)
+const pageData = computed(() => paginate(visibleVillages.value, page.value, PAGE_SIZE))
+// 页码窗口：当前页附近最多 7 个，避免村多时页码一长排
+const pageWindow = computed(() => {
+  const total = pageData.value.totalPages
+  const cur = pageData.value.page
+  const span = 7
+  let start = Math.max(1, cur - Math.floor(span / 2))
+  const end = Math.min(total, start + span - 1)
+  start = Math.max(1, end - span + 1)
+  const arr = []
+  for (let p = start; p <= end; p++) arr.push(p)
+  return arr
+})
+// 筛选/排序/搜索变化 → 回第 1 页，并滚回结果区顶部
+watch([filterArgs, sortBy], () => { page.value = 1 }, { deep: true })
+watch(page, () => {
+  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
+})
 
 // 荣誉计数：除荣誉外其他条件生效后，各荣誉还剩多少村
 function honorCount(h) {
@@ -337,6 +401,11 @@ function clearFilters() {
 
 // —— 首页搜索带入 ?q= ——
 watch(() => route.query.q, (q) => { if (q) keyword.value = String(q) }, { immediate: true })
+
+// —— 详情页标签跳转带入 ?tag=（预置为已选标签，复用侧栏标签筛选）——
+watch(() => route.query.tag, (t) => {
+  if (t && !selectedTags.value.includes(String(t))) selectedTags.value = [...selectedTags.value, String(t)]
+}, { immediate: true })
 
 onMounted(startAuto)
 onBeforeUnmount(stopAuto)
@@ -427,8 +496,23 @@ onBeforeUnmount(stopAuto)
 .honor-chip:hover { background: var(--color-highlight); color: #fff; }
 .honor-chip.active { background: var(--color-primary); color: #fff; }
 
+.honor-more { padding: .32rem .9rem; border: 1px dashed var(--color-border); border-radius: 50px; background: transparent; color: var(--color-primary); font-size: .78rem; cursor: pointer; transition: all var(--transition); }
+.honor-more:hover { border-color: var(--color-primary); background: var(--sx-paper-deep); }
+
 .btn-clear { border: 1px solid var(--color-border); background: var(--color-card); color: var(--color-highlight); padding: .5rem .8rem; border-radius: 8px; font-size: .84rem; cursor: pointer; }
 .btn-clear:hover { border-color: var(--color-highlight); }
+
+/* 结果分页器 */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem; margin-top: 1.8rem; }
+.pg-btn, .pg-num {
+  padding: .4rem .8rem; font-size: .85rem; cursor: pointer;
+  color: var(--color-text-secondary); background: var(--color-card);
+  border: 1px solid var(--color-border); border-radius: 8px; transition: all var(--transition);
+}
+.pg-num { min-width: 2.2rem; }
+.pg-btn:hover:not(:disabled), .pg-num:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.pg-btn:disabled { opacity: .45; cursor: default; }
+.pg-num.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 
 /* —— 右侧结果区 —— */
 /* 面包屑 */
@@ -472,6 +556,8 @@ onBeforeUnmount(stopAuto)
 .tag-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .tag-chip.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 .tag-chip.empty, .honor-chip.empty { opacity: .4; }
+.tag-more { padding: .28rem .7rem; border: 1px dashed var(--color-border); border-radius: 50px; background: transparent; color: var(--color-primary); font-size: .74rem; cursor: pointer; transition: all var(--transition); }
+.tag-more:hover { border-color: var(--color-primary); background: var(--sx-paper-deep); }
 
 /* 窄屏列表精简 */
 @media (max-width: 560px) {

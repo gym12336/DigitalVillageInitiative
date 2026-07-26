@@ -37,6 +37,29 @@ export function makeVillagesRouter(db) {
     }
   })
 
+  // POST /api/villages/:id/view —— 浏览量 +1（进入详情页时调用，无需鉴权）
+  router.post('/:id/view', (req, res, next) => {
+    try {
+      const views = svc.incrementViews(db, req.params.id)
+      if (views == null) return res.status(404).json({ error: '村庄不存在' })
+      res.json({ views })
+    } catch (e) {
+      next(e)
+    }
+  })
+
+  // POST /api/villages/:id/favorite —— 收藏数 ±1。body: { delta: 1 | -1 }
+  router.post('/:id/favorite', (req, res, next) => {
+    try {
+      const delta = Number(req.body?.delta) < 0 ? -1 : 1
+      const favorites = svc.adjustFavorites(db, req.params.id, delta)
+      if (favorites == null) return res.status(404).json({ error: '村庄不存在' })
+      res.json({ favorites })
+    } catch (e) {
+      next(e)
+    }
+  })
+
   // POST /api/villages —— 创建村庄（暂不鉴权，后续加 admin middleware）
   router.post('/', (req, res, next) => {
     try {

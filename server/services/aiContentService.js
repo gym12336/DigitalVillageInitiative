@@ -19,6 +19,7 @@ import {
   FESTIVALS_SYSTEM, buildFestivalsUserPrompt,
   SECTIONS_SYSTEM, buildSectionsUserPrompt,
   GUIDE_SYSTEM, buildGuideUserPrompt,
+  PEOPLE_SYSTEM, buildPeopleUserPrompt,
 } from './prompts/index.js'
 
 // —— 配置 ——
@@ -31,6 +32,7 @@ const SPECIALTIES_MAX_TOKENS = 500
 const FESTIVALS_MAX_TOKENS = 500
 const SECTIONS_MAX_TOKENS = 1200
 const GUIDE_MAX_TOKENS = 500
+const PEOPLE_MAX_TOKENS = 600
 
 // —— 私有工具 ——
 
@@ -335,7 +337,31 @@ export async function generateGuide(village, opts = {}) {
 }
 
 /**
- * enrichAll：一键丰富村庄全部内容（intro + facts + tags + timeline + specialties + festivals + sections + guide）。
+ * generatePeople：生成 2-3 位村庄代表性人物。
+ *
+ * @param {object} village - 村庄对象
+ * @param {object} [opts]
+ * @param {string} [opts.apiKey]
+ * @returns {Promise<{people: Array, confidence: number, _meta: object}>}
+ */
+export async function generatePeople(village, opts = {}) {
+  const result = await callDeepSeekWithLimit(
+    PEOPLE_SYSTEM,
+    buildPeopleUserPrompt(village),
+    { ...opts, maxTokens: PEOPLE_MAX_TOKENS },
+  )
+
+  return wrapResult(
+    {
+      people: result.people || [],
+      confidence: result.confidence ?? 0.5,
+    },
+    'generatePeople',
+  )
+}
+
+/**
+ * enrichAll：一键丰富村庄全部内容（intro + facts + tags + timeline + specialties + festivals + sections + guide + people）。
  * 自动跳过已有 source:manual 的字段，只补充空缺或 auto 内容。
  *
  * @param {object} village - 完整村庄对象（含现有字段值）
@@ -426,6 +452,15 @@ export async function enrichAll(village, opts = {}) {
         } catch (e) {
           console.error(`[aiContent] generateGuide 失败: ${e.message}`)
           result.guide = { error: e.message, _meta: { source: 'auto', generator: 'generateGuide' } }
+        }
+        break
+      }
+      case 'people': {
+        try {
+          result.people = await generatePeople(village, opts)
+        } catch (e) {
+          console.error(`[aiContent] generatePeople 失败: ${e.message}`)
+          result.people = { error: e.message, _meta: { source: 'auto', generator: 'generatePeople' } }
         }
         break
       }

@@ -79,7 +79,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as echarts from 'echarts'
 import { createDrill, drillDown, drillUp, goToDepth as _goToDepth, current, breadcrumb, canDrill } from '@/lib/mapDrill.js'
 import { createGeoLoader } from '@/lib/geoLoader.js'
-import { toScatterPoints, filterByRegion } from '@/lib/villages.js'
+import { toScatterPoints, filterByRegion, aggregateByRegion } from '@/lib/villages.js'
 
 // 暖绿品牌配色（对齐《设计风格与配色》文档）
 const C = {
@@ -93,6 +93,8 @@ const C = {
   tooltipBg: 'rgba(255,255,255,.96)',
   tooltipBorder: '#ede8e0',
   tooltipText: '#1e1e1e',
+  // 分级填色：无村庄→浅麦纸底色，村庄越多→绿越深（暖绿主题的 visualMap 色阶）
+  choropleth: ['#eef3e8', '#cfe0be', '#a9c98d', '#84b062', '#6b8c5c', '#4d6b3e'],
 }
 
 const props = defineProps({
@@ -190,6 +192,24 @@ async function renderMap() {
   canDrillNow.value = canDrill(drill) && regions.length > 0
   subRegions.value = regions
 
+  // 显示模式：可下钻层级（全国/省/市）→ 按子区域村庄数分级填色；
+  // 末级区县 → 散点显示具体村庄。解决村庄密集时散点糊成一团、点不准的问题。
+  const useChoropleth = canDrillNow.value
+  const rawCounts = useChoropleth ? aggregateByRegion(props.villages, cur) : []
+  const maxCount = rawCounts.reduce((m, c) => Math.max(m, c.value), 0)
+  // 深色区块（数值 ≥ 60% 峰值）用白字，浅色区块用深绿字，保证标签在任意底色上都清晰
+  const counts = rawCounts.map((c) => {
+    const dark = maxCount > 0 && c.value >= maxCount * 0.6
+    return {
+      ...c,
+      // 深色区块白字配深描边，浅色区块深绿字配白描边——两种底色下都清晰
+      label: {
+        color: dark ? '#ffffff' : C.scatterLabel,
+        textBorderColor: dark ? 'rgba(46,64,36,.9)' : 'rgba(255,255,255,.9)',
+      },
+    }
+  })
+
   const pts = toScatterPoints(filterByRegion(props.villages, cur)).map((p) => {
     const on = p.id === props.selectedId
     return {
@@ -215,18 +235,36 @@ async function renderMap() {
       borderWidth: 1,
       textStyle: { color: C.tooltipText },
       extraCssText: 'border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.08);',
-      formatter: (p) => (p.seriesType === 'scatter' ? `📍 ${p.data.name}` : p.name),
+      formatter: (p) => {
+        if (p.seriesType === 'scatter') return `📍 ${p.data.name}`
+        if (p.seriesType === 'map') {
+          const n = p.value
+          return Number.isFinite(n) && n > 0 ? `${p.name} · ${n} 个村庄` : `${p.name} · 暂无`
+        }
+        return p.name
+      },
     },
-    geo: {
+    // 分级填色的图例色阶（仅填色模式下显示）
+    visualMap: useChoropleth && maxCount > 0 ? {
+      type: 'continuous',
+      min: 0,
+      max: maxCount,
+      left: 16,
+      bottom: 16,
+      itemWidth: 12,
+      itemHeight: 90,
+      calculable: true,
+      text: ['多', '少'],
+      textStyle: { color: C.scatterLabel, fontSize: 12 },
+      inRange: { color: C.choropleth },
+      seriesIndex: 0,
+    } : undefined,
+    geo: useChoropleth ? undefined : {
       map: mapName,
       roam: true,
       layoutCenter: ['50%', '52%'],
       layoutSize: '96%',
-      itemStyle: {
-        areaColor: C.land,
-        borderColor: C.landBorder,
-        borderWidth: 1,
-      },
+      itemStyle: { areaColor: C.land, borderColor: C.landBorder, borderWidth: 1 },
       emphasis: {
         label: { show: true, color: '#ffffff', fontSize: 13, fontWeight: 600 },
         itemStyle: { areaColor: C.emphasis, borderColor: C.emphasisBorder, borderWidth: 1.5 },
@@ -234,21 +272,51 @@ async function renderMap() {
       label: { show: false, color: C.scatterLabel },
       select: { itemStyle: { areaColor: C.emphasis }, label: { show: true, color: '#fff' } },
     },
-    series: [
-      {
-        type: 'scatter',
-        coordinateSystem: 'geo',
-        data: pts,
-        symbolSize: 12,
-        emphasis: { scale: 1.3 },
-        z: 5,
-      },
-    ],
+    series: useChoropleth
+      ? [
+          {
+            type: 'map',
+            map: mapName,
+            roam: true,
+            layoutCenter: ['50%', '52%'],
+            layoutSize: '96%',
+            data: counts,
+            nameProperty: 'name',
+            itemStyle: { areaColor: C.land, borderColor: C.landBorder, borderWidth: 1 },
+            emphasis: {
+              label: { show: true, color: '#ffffff', fontSize: 13, fontWeight: 700 },
+              itemStyle: { areaColor: C.emphasis, borderColor: C.emphasisBorder, borderWidth: 1.5 },
+            },
+            label: {
+              show: true,
+              fontSize: 11,
+              fontWeight: 600,
+              // 字色与描边色按区块深浅在 data 上逐项设置（深底白字/浅底深绿字），描边宽度统一在此
+              textBorderWidth: 2.5,
+              formatter: (p) => (Number.isFinite(p.value) && p.value > 0 ? `${p.name}\n${p.value}` : ''),
+            },
+            select: { disabled: true },
+            z: 2,
+          },
+        ]
+      : [
+          {
+            type: 'scatter',
+            coordinateSystem: 'geo',
+            data: pts,
+            symbolSize: 12,
+            emphasis: { scale: 1.3 },
+            z: 5,
+          },
+        ],
   }, true)
 
-  // 若有待定位坐标（来自搜索命中村庄），放大居中过去
+  // 若有待定位坐标（来自搜索命中村庄），放大居中过去。
+  // 填色模式定位到 map series，散点模式定位到 geo。
   if (pendingZoom) {
-    chart.setOption({ geo: { center: pendingZoom, zoom: 4 } })
+    chart.setOption(useChoropleth
+      ? { series: [{ center: pendingZoom, zoom: 4 }] }
+      : { geo: { center: pendingZoom, zoom: 4 } })
     pendingZoom = null
   }
 }
@@ -289,7 +357,8 @@ onMounted(async () => {
   chart = echarts.init(chartEl.value)
   chart.on('click', (params) => {
     if (params.seriesType === 'scatter') handleVillageClick(params)
-    else if (params.componentType === 'geo') handleRegionClick(params)
+    // 填色模式点区域走 map series，散点模式点底图走 geo：两种都下钻
+    else if (params.seriesType === 'map' || params.componentType === 'geo') handleRegionClick(params)
   })
   // 点击地图空白处（非村庄散点、非地区）取消选中
   if (typeof chart.getZr === 'function') {

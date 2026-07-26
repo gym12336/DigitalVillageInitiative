@@ -30,3 +30,20 @@ export function filterByRegion(list, region) {
   if (!key) return list
   return list.filter((v) => v[key] === region.name)
 }
+
+// 当前层级下，下一级子区域各自的村庄数量（用于地图分级填色）。
+// 全国按 province 聚合、省按 city、市按 district；到 district（末级）无下级可聚合，返回 []。
+// 返回 [{ name, value }]，name 与 DataV geojson 的 feature.name 同名，可直接喂给 ECharts map series。
+const NEXT_LEVEL_FIELD = { country: 'province', province: 'city', city: 'district' }
+
+export function aggregateByRegion(list, region) {
+  const field = NEXT_LEVEL_FIELD[region?.level]
+  if (!field) return []
+  const scoped = filterByRegion(list, region)
+  const counts = new Map()
+  for (const v of scoped) {
+    const key = v[field]
+    if (key) counts.set(key, (counts.get(key) || 0) + 1)
+  }
+  return [...counts.entries()].map(([name, value]) => ({ name, value }))
+}

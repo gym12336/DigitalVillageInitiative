@@ -1,4 +1,4 @@
-// 影像记录已升级为「影像长廊」。本路由重定向到新页，避免旧链接 404。
+// 影像记录已并入乡村百科。本路由重定向到「数据图鉴」，避免旧链接 404。
 export default [
-  { path: '/media', name: 'media', redirect: '/villages/gallery' },
+  { path: '/media', name: 'media', redirect: '/villages/atlas' },
 ]

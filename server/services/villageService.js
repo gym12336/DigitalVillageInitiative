@@ -33,6 +33,7 @@ function rowToVillage(row) {
     specialties: safeJson(row.specialties, []),
     festivals: safeJson(row.festivals, []),
     sections: safeJson(row.sections, {}),
+    people: safeJson(row.people, []),
   }
 }
 
@@ -124,6 +125,23 @@ export function getById(db, id) {
   return rowToVillage(row)
 }
 
+/** 浏览量 +1，返回最新 views；村不存在返回 null。 */
+export function incrementViews(db, id) {
+  const r = db.prepare('UPDATE villages SET views = COALESCE(views, 0) + 1 WHERE id = ?').run(id)
+  if (r.changes === 0) return null
+  return db.prepare('SELECT views FROM villages WHERE id = ?').get(id).views
+}
+
+/** 收藏数增减（delta 仅取 +1/-1，且不低于 0），返回最新 favorites；村不存在返回 null。 */
+export function adjustFavorites(db, id, delta) {
+  const step = delta >= 0 ? 1 : -1
+  const r = db
+    .prepare('UPDATE villages SET favorites = MAX(0, COALESCE(favorites, 0) + ?) WHERE id = ?')
+    .run(step, id)
+  if (r.changes === 0) return null
+  return db.prepare('SELECT favorites FROM villages WHERE id = ?').get(id).favorites
+}
+
 /** 标签聚合 —— 获取所有省份列表 + 热门标签 */
 export function getMeta(db) {
   const provinces = db
@@ -161,14 +179,14 @@ export function create(db, body) {
       summary, intro, cover, cert_level, cert_label, coord_lat, coord_lng,
       views, favorites, practices,
       honors, tags, gallery, guide, socials, manager,
-      facts, timeline, specialties, festivals, sections,
+      facts, timeline, specialties, festivals, sections, people,
       created_at, updated_at
     ) VALUES (
       @id, @name, @fullName, @province, @city, @district, @town,
       @summary, @intro, @cover, @certLevel, @certLabel, @coordLat, @coordLng,
       @views, @favorites, @practices,
       @honors, @tags, @gallery, @guide, @socials, @manager,
-      @facts, @timeline, @specialties, @festivals, @sections,
+      @facts, @timeline, @specialties, @festivals, @sections, @people,
       @now, @now
     )
   `)
@@ -190,7 +208,7 @@ export function update(db, id, body) {
       honors = @honors, tags = @tags, gallery = @gallery, guide = @guide,
       socials = @socials, manager = @manager,
       facts = @facts, timeline = @timeline, specialties = @specialties,
-      festivals = @festivals, sections = @sections,
+      festivals = @festivals, sections = @sections, people = @people,
       updated_at = @now
     WHERE id = @id
   `)
@@ -216,14 +234,14 @@ export function createBatch(db, villages) {
       summary, intro, cover, cert_level, cert_label, coord_lat, coord_lng,
       views, favorites, practices,
       honors, tags, gallery, guide, socials, manager,
-      facts, timeline, specialties, festivals, sections,
+      facts, timeline, specialties, festivals, sections, people,
       created_at, updated_at
     ) VALUES (
       @id, @name, @fullName, @province, @city, @district, @town,
       @summary, @intro, @cover, @certLevel, @certLabel, @coordLat, @coordLng,
       @views, @favorites, @practices,
       @honors, @tags, @gallery, @guide, @socials, @manager,
-      @facts, @timeline, @specialties, @festivals, @sections,
+      @facts, @timeline, @specialties, @festivals, @sections, @people,
       @now, @now
     )
   `)
@@ -269,6 +287,7 @@ function packParams(body, now) {
     specialties: jsonStr(body.specialties, '[]'),
     festivals: jsonStr(body.festivals, '[]'),
     sections: jsonStr(body.sections, '{}'),
+    people: jsonStr(body.people, '[]'),
     now,
   }
 }
