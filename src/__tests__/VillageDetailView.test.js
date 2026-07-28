@@ -59,7 +59,7 @@ describe('VillageDetailView 村庄详情', () => {
     expect(w.text()).toContain('王村长')
     expect(w.text()).toContain('文化类')
     expect(w.text()).toContain('非遗竹编闻名')
-    expect(w.findAll('.guide li')).toHaveLength(2)
+    expect(w.findAll('.guide-route li')).toHaveLength(2)
   })
 
   it('展示该村匹配的实践成果', async () => {
@@ -81,5 +81,26 @@ describe('VillageDetailView 村庄详情', () => {
     expect(w.text()).toContain('沼山村刘通湾')
     // manager 无 name，不应渲染负责人块
     expect(w.find('.manager').exists()).toBe(false)
+  })
+
+  it('sections 为空对象时回退显示 intro 正文（不出现空白主体）', async () => {
+    const w = await mountWith({ ...villageEmptyManager, intro: '这是一段村庄详述兜底文案。' })
+    // 空  不应进入 sections 分支
+    expect(w.find('#toc-sections').exists()).toBe(false)
+    // 应走 v-else 兜底，展示 intro
+    expect(w.text()).toContain('村庄详述')
+    expect(w.text()).toContain('这是一段村庄详述兜底文案。')
+  })
+
+  it('sections 有内容时进入分节分支（复用完整 fixture）', async () => {
+    const w = await mountWith({
+      ...villageWithManager,
+      sections: { 地理风貌: '三面环山，一面临崖。', 特色产业: '竹编远销省内外。' },
+    })
+    expect(w.find('#toc-sections').exists()).toBe(true)
+    expect(w.text()).toContain('地理风貌')
+    expect(w.text()).toContain('竹编远销省内外。')
+    // 有 sections 时不出现兜底块标题
+    expect(w.text()).not.toContain('村庄详述')
   })
 })

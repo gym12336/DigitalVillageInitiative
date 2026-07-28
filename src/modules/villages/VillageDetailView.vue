@@ -105,7 +105,7 @@
       </section>
 
       <!-- ▍了解：分段正文 sections（双列卡片） -->
-      <section id="toc-sections" v-if="village.sections" class="block">
+      <section id="toc-sections" v-if="hasSections" class="block">
         <h2 class="b-title">深入了解</h2>
         <!-- KPI 数字磁贴 -->
         <div v-if="sectionKpis.length" class="kpi-strip">
@@ -134,7 +134,7 @@
       </section>
 
       <!-- 「了解」区视觉分组条 -->
-      <div v-if="village.sections" class="explore-divider">
+      <div v-if="hasSections" class="explore-divider">
         <span class="explore-divider-text">深入了解</span>
       </div>
 
@@ -649,7 +649,7 @@ const TOC_PRESET = [
 // 根据数据是否存在动态决定哪些 TOC 项可见
 const CONDITIONAL_SLUGS = {
   'toc-facts': () => !!(village.value?.facts && Object.keys(village.value.facts).length),
-  'toc-sections': () => !!village.value?.sections,
+  'toc-sections': () => hasSections.value,
   'toc-timeline': () => !!(village.value?.timeline && village.value.timeline.length),
   'toc-tags': () => true,
   'toc-specialties': () => !!(village.value?.specialties && village.value.specialties.length),
@@ -691,6 +691,13 @@ function parseNumUnit(raw, defaultUnit) {
   if (m) return { value: m[1], unit: m[2] || defaultUnit }
   return null
 }
+
+// sections 是对象 {标题: 正文}。空对象 {} 也是 truthy，不能直接用 v-if="village.sections"
+// 判断，否则未富化的村庄会进入 sections 分支但渲染不出任何内容，且吞掉 intro 兜底。
+const hasSections = computed(() => {
+  const s = village.value?.sections
+  return !!s && typeof s === 'object' && Object.keys(s).length > 0
+})
 
 const sectionKpis = computed(() => {
   const facts = village.value?.facts
