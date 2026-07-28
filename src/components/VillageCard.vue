@@ -8,6 +8,7 @@
         loading="lazy"
         @error="imgFailed = true"
       />
+      <AiCoverBadge v-if="village.coverSource === 'ai' && !imgFailed" />
       <svg v-else class="ph-art" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
         <!-- 天空渐变 -->
         <defs>
@@ -51,6 +52,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import AiCoverBadge from '@/components/AiCoverBadge.vue'
 const props = defineProps({ village: { type: Object, required: true } })
 
 const imgFailed = ref(false)

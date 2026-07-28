@@ -22,6 +22,7 @@
               >
                 <div class="pick-cover" :style="{ backgroundImage: `url(${h.cover})` }">
                   <span v-if="h.honors && h.honors.length" class="pick-tag">{{ h.honors[0] }}</span>
+                  <AiCoverBadge v-if="h.coverSource === 'ai'" />
                 </div>
                 <div class="pick-body">
                   <h3 class="pick-title">{{ h.name }}</h3>
@@ -187,6 +188,7 @@
               <router-link v-for="v in pageData.items" :key="v.id" class="list-row" :to="`/villages/${v.id}`">
                 <div class="list-thumb" :style="{ backgroundImage: v.cover ? `url(${v.cover})` : 'none' }">
                   <span v-if="!v.cover" class="list-ph">{{ v.name.slice(0, 1) }}</span>
+                  <AiCoverBadge v-if="v.coverSource === 'ai'" />
                 </div>
                 <div class="list-main">
                   <p class="list-name">{{ v.name }}</p>
@@ -230,6 +232,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import VillageCard from '@/components/VillageCard.vue'
 import EncyclopediaNav from '@/components/EncyclopediaNav.vue'
+import AiCoverBadge from '@/components/AiCoverBadge.vue'
 import { fetchAllVillages } from '@/api/villages.js'
 import { buildRegionTree, filterVillages, sortVillages, allHonors, allTagsByCategory, paginate } from '@/lib/encyclopedia.js'
 
@@ -537,7 +540,7 @@ onBeforeUnmount(stopAuto)
 .list { display: flex; flex-direction: column; gap: .9rem; }
 .list-row { display: flex; align-items: center; gap: 1rem; padding: .9rem 1.1rem; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: var(--shadow-card); transition: transform var(--transition), box-shadow var(--transition); }
 .list-row:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); border-color: var(--color-primary); }
-.list-thumb { flex-shrink: 0; width: 96px; height: 68px; border-radius: 8px; background-size: cover; background-position: center; background-color: var(--color-primary); display: flex; align-items: center; justify-content: center; }
+.list-thumb { position: relative; flex-shrink: 0; width: 96px; height: 68px; border-radius: 8px; overflow: hidden; background-size: cover; background-position: center; background-color: var(--color-primary); display: flex; align-items: center; justify-content: center; }
 .list-ph { font-family: var(--sx-serif); font-size: 1.6rem; color: var(--color-accent); }
 .list-main { flex: 1; min-width: 0; }
 .list-name { font-family: var(--sx-serif); font-weight: 700; font-size: 1.1rem; color: var(--color-primary-dark); }

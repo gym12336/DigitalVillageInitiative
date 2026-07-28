@@ -16,6 +16,7 @@ function rowToVillage(row) {
     summary: row.summary,
     intro: row.intro,
     cover: row.cover,
+    coverSource: row.cover_source || '',
     certLevel: row.cert_level,
     certLabel: row.cert_label,
     coord: [row.coord_lng, row.coord_lat],

@@ -53,6 +53,18 @@ describe('VillageDetailView 村庄详情', () => {
     expect(w.text()).toContain('中国传统村落')
   })
 
+  it('当前 cover 优先展示并去重历史 gallery', async () => {
+    const w = await mountWith({
+      ...villageWithManager,
+      cover: '/images/villages/chenjiapu_cover.webp',
+      coverSource: 'ai',
+      gallery: ['a.jpg', '/images/villages/chenjiapu_cover.webp'],
+    })
+    expect(w.find('.g-probe').attributes('src')).toBe('/images/villages/chenjiapu_cover.webp')
+    expect(w.findAll('.dot')).toHaveLength(2)
+    expect(w.find('[aria-label="该封面由 AI 生成"]').exists()).toBe(true)
+  })
+
   it('渲染认证、负责人、六大类标签、详述、导览点位', async () => {
     const w = await mountWith(villageWithManager)
     expect(w.text()).toContain('乡镇团委认证')
