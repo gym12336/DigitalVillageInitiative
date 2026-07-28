@@ -128,6 +128,11 @@ img { max-width: 100%; height: auto; }
 
 .section-spacer { padding: var(--spacing-section) 0; }
 
+/* 通用按钮基类：全站统一的形状/字重/过渡。各组件在此基础上加 .primary/.tiny/.ghost
+   等修饰控制尺寸与配色（修饰有意保留在各组件的 scoped 样式里，允许局部微调）。
+   注：原本这条基类在 practice/mine 的 10 个组件里逐个重抄，现提取到全局消除重复。 */
+.btn { border: none; border-radius: 50px; cursor: pointer; font-weight: 600; transition: all var(--transition); }
+
 /* 区块交替背景：odd 用米白底 + 暖色微渐变 */
 .section-alt {
   background: var(--gradient-section-odd);

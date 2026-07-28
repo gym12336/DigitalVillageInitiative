@@ -176,7 +176,6 @@ function onCancel() {
 .date-sep { font-size: .85rem; color: var(--color-text-light); }
 
 .actions { display: flex; justify-content: flex-end; gap: .8rem; margin-top: .4rem; }
-.btn { border: none; border-radius: 50px; cursor: pointer; font-weight: 600; transition: all var(--transition); }
 .btn.primary { padding: .7rem 1.6rem; background: var(--color-primary); color: #fff; font-size: .92rem; }
 .btn.primary:hover { background: var(--color-primary-dark); transform: translateY(-1px); }
 .btn.ghost { padding: .7rem 1.4rem; background: transparent; border: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: .88rem; }

@@ -208,7 +208,6 @@ function remove(i) {
 .chip-x { border: none; background: transparent; cursor: pointer; font-size: 1.2rem; line-height: 1; color: var(--color-text-light); }
 .chip-x:hover { color: var(--color-highlight); }
 
-.btn { border: none; border-radius: 50px; cursor: pointer; font-weight: 600; transition: all var(--transition); }
 .btn.tiny { padding: .4rem 1rem; font-size: .82rem; background: var(--color-accent); color: var(--color-primary-dark); }
 .btn.tiny.ghost { align-self: flex-start; background: transparent; border: 1px dashed var(--color-border); color: var(--color-text-secondary); }
 

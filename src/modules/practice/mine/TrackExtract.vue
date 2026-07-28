@@ -110,7 +110,6 @@ async function onEdit() {
 .ex-hint.err { color: var(--color-highlight); }
 .ex-hint.tpl { color: #a15b28; background: #fff3e0; padding: .2rem .6rem; border-radius: 50px; }
 
-.btn { border: none; border-radius: 50px; cursor: pointer; font-weight: 600; transition: all var(--transition); }
 .btn.primary { padding: .6rem 1.3rem; background: var(--color-primary); color: #fff; font-size: .88rem; }
 .btn.primary:disabled { background: #cfcfcf; cursor: not-allowed; }
 </style>

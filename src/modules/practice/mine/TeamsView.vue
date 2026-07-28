@@ -235,7 +235,6 @@ function enterTeam(teamId) {
 .list-count { font-size: .9rem; color: var(--color-text-light); }
 .bar-actions { display: flex; gap: .6rem; }
 
-.btn { border: none; border-radius: 50px; cursor: pointer; font-weight: 600; transition: all var(--transition); }
 .btn.primary { padding: .6rem 1.4rem; background: var(--color-primary); color: #fff; font-size: .9rem; }
 .btn.primary:hover:not(:disabled) { background: var(--color-primary-dark); transform: translateY(-1px); }
 .btn.primary:disabled { opacity: .6; cursor: default; }

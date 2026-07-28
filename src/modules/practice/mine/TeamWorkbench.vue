@@ -296,7 +296,6 @@ async function copyCode(code) {
 .wb-page { padding: 2.6rem 0 3rem; }
 .container { max-width: 1080px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2rem); }
 
-.btn { border: none; border-radius: 50px; cursor: pointer; font-weight: 600; transition: all var(--transition); }
 .btn.primary { padding: .6rem 1.4rem; background: var(--color-primary); color: #fff; font-size: .9rem; }
 .btn.primary:hover { background: var(--color-primary-dark); transform: translateY(-1px); }
 .btn.ghost { padding: .5rem 1.2rem; background: transparent; border: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: .86rem; }

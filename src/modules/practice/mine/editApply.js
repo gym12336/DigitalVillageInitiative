@@ -10,7 +10,11 @@ const FIELD_WHITELIST = {
   materials: ['name', 'note', 'summary', 'theme'],
 }
 
-// bucket 名 → collected 里的数组字段名(指标桶特殊)。
+// bucket 名 → collected 里的数组字段名。
+// 注意：metrics 与 metricValues 不是笔误，而是流程两个阶段的不同概念——
+//   metrics      = 计划/草稿里的「指标定义」(plan 阶段、AI 提取草稿、编辑 bucket 名)；
+//   metricValues = 采集数据里的「指标实测值」(track 阶段，带 before/after)。
+// 二者的键名已固化进数据库档案 JSON、AI prompt 契约与前后端 API，勿轻易全局改名。
 const BUCKET_KEY = {
   people: 'people',
   metrics: 'metricValues',

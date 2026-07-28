@@ -103,7 +103,6 @@ async function onAuthSubmit() {
   transition: border-color var(--transition);
 }
 .gate-field input:focus { border-color: var(--color-primary); }
-.btn { border: none; border-radius: 50px; cursor: pointer; font-weight: 600; transition: all var(--transition); }
 .btn.primary { padding: .7rem 1.4rem; background: var(--color-primary); color: #fff; font-size: .92rem; }
 .btn.primary:hover:not(:disabled) { background: var(--color-primary-dark); transform: translateY(-1px); }
 .btn.primary:disabled { opacity: .6; cursor: default; }
