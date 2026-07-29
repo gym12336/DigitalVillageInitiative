@@ -11,7 +11,8 @@
     "postinstall": "node scripts/copy-cesium-assets.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "covers:sync": "node server/db/sync-village-covers.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
