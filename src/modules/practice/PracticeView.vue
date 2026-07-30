@@ -165,15 +165,19 @@
       </div>
         <p class="result-count">筛选到 {{ visibleResults.length }} 份成果</p>
         <div v-if="visibleResults.length" class="result-grid">
-          <article v-for="r in visibleResults" :key="r.id" class="result-card" role="button" tabindex="0" @click="openResult(r)" @keydown.enter="openResult(r)">
-            <div class="result-cover"><img :src="r.cover" :alt="r.title" loading="lazy" /><span class="result-year">{{ r.year }}</span></div>
+          <article v-for="r in visibleResults" :key="r.id" class="result-card" :class="{ real: r._real }" role="button" tabindex="0" @click="openResult(r)" @keydown.enter="openResult(r)">
+            <div class="result-cover">
+              <img :src="r.cover" :alt="r.title" loading="lazy" />
+              <span class="result-year">{{ r.year }}</span>
+              <span v-if="r._real" class="real-badge">真实成果</span>
+            </div>
             <div class="result-body">
               <h3 class="result-title">{{ r.title }}</h3>
-              <p class="result-school">{{ r.school }}</p>
-              <p class="result-team">{{ r.team }} · 📍{{ r.village }}·{{ r.province }}</p>
+              <p v-if="r.school" class="result-school">{{ r.school }}</p>
+              <p class="result-team">{{ r.team }}<template v-if="r.village"> · 📍{{ r.village }}<template v-if="r.province">·{{ r.province }}</template></template></p>
               <div class="result-tags"><span class="mini-tag">{{ r.type }}</span><span class="mini-tag">{{ r.form }}</span></div>
               <span class="cert-badge">✓ {{ r.cert }}</span>
-              <div class="result-stats"><span>👁 {{ r.views }}</span><span>👍 {{ r.likes }}</span><span>⬇ {{ r.downloads }}</span></div>
+              <div v-if="!r._real" class="result-stats"><span>👁 {{ r.views }}</span><span>👍 {{ r.likes }}</span><span>⬇ {{ r.downloads }}</span></div>
             </div>
           </article>
         </div>
@@ -225,6 +229,33 @@
       </transition>
     </Teleport>
 
+    <!-- 真实成果详情弹窗 -->
+    <Teleport to="body">
+      <transition name="modal-fade">
+        <div v-if="activeResult" class="modal-mask" @click.self="closeResult">
+          <div class="modal" role="dialog" aria-modal="true" :aria-label="activeResult.title">
+            <button class="modal-close" aria-label="关闭" @click="closeResult">×</button>
+            <img v-if="activeResult.cover" class="rd-cover" :src="activeResult.cover" :alt="activeResult.title" />
+            <span class="real-badge inline">真实成果</span>
+            <h2 class="modal-title">{{ activeResult.title }}</h2>
+            <p class="modal-sub">
+              {{ activeResult.type }}
+              <template v-if="activeResult.village">　·　📍 {{ activeResult.village }}<template v-if="activeResult.province">·{{ activeResult.province }}</template></template>
+            </p>
+            <h3 v-if="activeResult.idea" class="modal-h3">实践 idea</h3>
+            <p v-if="activeResult.idea" class="modal-desc">{{ activeResult.idea }}</p>
+            <div class="modal-actions">
+              <button
+                v-if="activeResult.villageId"
+                class="count-btn primary"
+                @click="goVillageFromResult"
+              >查看该村百科 ›</button>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
+
     <AppToast ref="toastRef" />
   </section>
 </template>
@@ -235,13 +266,52 @@ import CountUp from '@/components/CountUp.vue'
 import AppToast from '@/components/AppToast.vue'
 import data from './practice-data.json'
 import { filterPeople, filterResults, sortResults } from './practice-filters'
+import { apiListPublished } from './mine/api.js'
 
-// —— 静态数据 ——
+// —— 静态数据（示例展示 + 真实成果的兜底） ——
 const highlights = data.highlights
 const overview = data.overview
 const videos = data.videos
 const people = data.people
-const results = data.results
+const staticResults = data.results
+
+// —— 真实已发布成果（跨队公开长廊）——
+const publishedResults = ref([])
+
+// 把后端预览字段映射成成果卡期望的形状；标记 _real 便于点击时走真实详情。
+function mapPublished(d) {
+  const year = d.publishedAt ? new Date(d.publishedAt).getFullYear() : new Date().getFullYear()
+  return {
+    id: 'pub-' + d.id,
+    _real: true,
+    _dossierId: d.id,
+    villageId: d.villageId || '',
+    title: d.title || '未命名成果',
+    school: '',
+    team: d.topic || '实践成果',
+    village: d.village || '',
+    province: d.province || '',
+    cover: d.cover || defaultCover(d),
+    year,
+    type: d.topic || '实践成果',
+    form: '数据可视化',
+    cert: '真实发布',
+    views: 0, likes: 0, downloads: 0,
+    idea: d.idea || '',
+    publishedAt: d.publishedAt || '',
+  }
+}
+// 无封面时给一张主题占位图（复用静态数据里的封面池，按 id 稳定取一张）。
+function defaultCover(d) {
+  const pool = staticResults.map((r) => r.cover).filter(Boolean)
+  if (!pool.length) return ''
+  let h = 0
+  for (const ch of String(d.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return pool[h % pool.length]
+}
+
+// 真实成果在前，示例数据在后（去重不需要，命名空间不同）。
+const results = computed(() => [...publishedResults.value, ...staticResults])
 
 // —— Toast ——
 const toastRef = ref(null)
@@ -298,7 +368,7 @@ const hasActiveFilter = computed(() =>
 function clearFilters() { keyword.value = ''; typeFilter.value = '全部'; formFilter.value = '全部'; yearFilter.value = '全部'; sortBy.value = 'latest' }
 
 const visibleResults = computed(() => {
-  const filtered = filterResults(results, {
+  const filtered = filterResults(results.value, {
     keyword: keyword.value, type: typeFilter.value, form: formFilter.value, year: yearFilter.value,
   })
   // 「最多收藏」在数据无 favorites 字段时统一走 likes（点赞≈收藏热度）
@@ -321,19 +391,41 @@ const activeVideo = ref(null)
 function openVideo(v) { activeVideo.value = v }
 function closeVideo() { activeVideo.value = null }
 
-// —— 成果卡（详情页下期做） ——
-function openResult() { toast('详情页即将上线') }
+// —— 成果卡 ——
+// 真实成果：跳独立详情页（未生成详情页时该页自会给占位）；示例数据：详情页下期做。
+const activeResult = ref(null)
+function openResult(r) {
+  if (r && r._real && r._dossierId) window.location.hash = `#/practice/result/${encodeURIComponent(r._dossierId)}`
+  else if (r && r._real) activeResult.value = r
+  else toast('示例成果，详情页即将上线')
+}
+function closeResult() { activeResult.value = null }
+function goVillageFromResult() {
+  const id = activeResult.value?.villageId
+  if (id) window.location.hash = `#/villages/${encodeURIComponent(id)}`
+}
 
 // —— 生命周期 ——
 function onKeydown(e) {
   if (e.key !== 'Escape') return
   if (activePerson.value) closePerson()
   else if (activeVideo.value) closeVideo()
+  else if (activeResult.value) closeResult()
 }
+async function loadPublished() {
+  try {
+    const rows = await apiListPublished({ limit: 60 })
+    publishedResults.value = rows.map(mapPublished)
+  } catch {
+    publishedResults.value = [] // 拉取失败静默降级到示例数据
+  }
+}
+
 onMounted(() => {
   startAuto()
   if (!reduceMotion) rotTimer = setInterval(() => { rotatingIndex.value = (rotatingIndex.value + 1) % data.rotatingTexts.length }, 3000)
   window.addEventListener('keydown', onKeydown)
+  loadPublished()
 })
 onBeforeUnmount(() => {
   stopAuto()
@@ -571,6 +663,15 @@ onBeforeUnmount(() => {
   position: absolute; right: .6rem; top: .6rem; padding: .12rem .6rem; border-radius: 50px;
   background: rgba(0, 0, 0, .6); color: #fff; font-size: .74rem;
 }
+.result-card.real { border-color: var(--color-primary); }
+.real-badge {
+  position: absolute; left: .6rem; top: .6rem; padding: .12rem .6rem; border-radius: 50px;
+  background: var(--color-primary); color: #fff; font-size: .72rem; font-weight: 600;
+}
+.real-badge.inline { position: static; display: inline-block; margin-bottom: .6rem; }
+.rd-cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: var(--radius); margin-bottom: 1rem; }
+.count-btn.primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.count-btn.primary:hover { background: var(--color-primary-dark); border-color: var(--color-primary-dark); color: #fff; }
 .result-body { display: flex; flex-direction: column; gap: .4rem; padding: 1.1rem 1.2rem 1.3rem; }
 .result-title { font-size: 18px; font-weight: 600; color: var(--color-text); line-height: 1.4; }
 .result-school { font-size: .95rem; font-weight: 700; color: var(--color-primary); }

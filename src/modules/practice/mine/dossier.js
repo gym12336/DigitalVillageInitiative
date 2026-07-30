@@ -8,6 +8,8 @@ import {
   apiUpdateDossier,
   apiDeleteDossier,
   apiImportDossiers,
+  apiPublishDossier,
+  apiUnpublishDossier,
 } from './api.js'
 
 // 旧数据迁移用的 localStorage key（后端上线前的本机档案）。
@@ -21,6 +23,61 @@ export const STAGES = ['plan', 'track', 'result']
 // 后端 import 会重铸 id，但新建走 POST 时用前端 id 落库（前后端 id 体系统一）。
 function genId(now = Date.now(), rand = Math.random()) {
   return `d${now.toString(36)}${Math.floor(rand * 1e6).toString(36)}`
+}
+
+// 造一份空的实践详情页结构（见 spec §2）。核心 3 块默认展示、可选 4 块默认隐藏。
+// AI 生成/编辑时只改 data 与 visible/顺序，块类型固定。
+export function emptyDetailPage() {
+  return {
+    version: 1,
+    cover: { image: '', title: '', subtitle: '' },
+    blocks: [
+      { type: 'overview', visible: true, data: { headline: '', summary: '', background: '' } },
+      { type: 'dashboard', visible: true, data: { metricIds: [] } },
+      { type: 'highlights', visible: true, data: { items: [] } },
+      { type: 'people', visible: false, data: { personIds: [] } },
+      { type: 'gallery', visible: false, data: { materialIds: [] } },
+      { type: 'timeline', visible: false, data: { placeIds: [] } },
+      { type: 'builder', visible: false, data: { documentId: '' } },
+    ],
+    source: 'empty',
+    generatedAt: '',
+    updatedAt: '',
+  }
+}
+
+// 详情页各块的合法类型与其 data 默认形状。normalize 用它补齐/剔除。
+const DETAIL_BLOCK_DEFAULTS = {
+  overview: { headline: '', summary: '', background: '' },
+  dashboard: { metricIds: [] },
+  highlights: { items: [] },
+  people: { personIds: [] },
+  gallery: { materialIds: [] },
+  timeline: { placeIds: [] },
+  builder: { documentId: '' },
+}
+
+// 补全一份 detailPage 结构：兼容旧档案（无则给空）、剔除未知块、补齐块 data 字段。
+// 只补缺失/修形状，不覆盖已有值。导出供详情页视图/编辑器直接补全用。
+export function normalizeDetailPage(dp) {
+  if (!dp || typeof dp !== 'object') return emptyDetailPage()
+  const cover = dp.cover && typeof dp.cover === 'object' ? dp.cover : {}
+  const srcBlocks = Array.isArray(dp.blocks) ? dp.blocks : []
+  const blocks = srcBlocks
+    .filter((b) => b && DETAIL_BLOCK_DEFAULTS[b.type])
+    .map((b) => ({
+      type: b.type,
+      visible: !!b.visible,
+      data: { ...DETAIL_BLOCK_DEFAULTS[b.type], ...(b.data && typeof b.data === 'object' ? b.data : {}) },
+    }))
+  return {
+    version: dp.version || 1,
+    cover: { image: cover.image || '', title: cover.title || '', subtitle: cover.subtitle || '' },
+    blocks: blocks.length ? blocks : emptyDetailPage().blocks,
+    source: dp.source || 'empty',
+    generatedAt: dp.generatedAt || '',
+    updatedAt: dp.updatedAt || '',
+  }
 }
 
 // 由 idea 摘要出一个默认标题（取前 16 字）。
@@ -50,6 +107,7 @@ export function createDossier(opts = {}) {
     idea = '',
     title,
     village = '',
+    villageId = '',
     province = '',
     teamName = '',
     topic = '',
@@ -64,14 +122,20 @@ export function createDossier(opts = {}) {
     title: title || titleFromSummary({ teamName, topic, idea }),
     teamName,
     village,
+    villageId,       // 关联百科村庄 id（可空；手填目标地时为空）
     province,
     idea,
     plan: { goal: '', topic, targetVillage: village, metrics: [], expected: '' },
     refs: [],
-    collected: { metricValues: [], materials: [], people: [] },
+    collected: { metricValues: [], materials: [], people: [], places: [] },
+    detailPage: emptyDetailPage(),
     startDate,
     endDate,
     stage: 'plan',
+    // —— 发布到公开成果长廊的状态（实践后 builder 阶段一键发布）——
+    published: false,
+    publishedAt: '',
+    cover: '',
     createdAt: ts,
     updatedAt: ts,
   }
@@ -92,6 +156,9 @@ export async function loadDossiers(teamId) {
     updatedAt: r.updated_at,
     idea: r.idea || '',
     village: r.village || '',
+    villageId: r.villageId || r.village_id || '',
+    province: r.province || '',
+    published: !!r.published,
     plan: { topic: r.topic || '', targetVillage: r.targetVillage || '' },
   }))
 }
@@ -123,6 +190,16 @@ export async function removeDossier(id) {
   return true
 }
 
+/** 发布档案到公开成果长廊。返回更新后的档案。 */
+export async function publishDossier(id) {
+  return apiPublishDossier(id)
+}
+
+/** 取消发布（从长廊下架）。返回更新后的档案。 */
+export async function unpublishDossier(id) {
+  return apiUnpublishDossier(id)
+}
+
 /** 推进/设置阶段。stage 非法则忽略返回 null。复用 updateDossier。 */
 export async function setStage(id, stage, now = Date.now()) {
   if (!STAGES.includes(stage)) return null
@@ -143,6 +220,11 @@ export function normalizeDossier(d) {
     stage: STAGES.includes(d.stage) ? d.stage : 'plan',
     idea: d.idea || '',
     village: d.village || '',
+    villageId: d.villageId || '',       // 兼容旧档案：无则补空
+    province: d.province || '',
+    published: !!d.published,
+    publishedAt: d.publishedAt || '',
+    cover: d.cover || '',
     refs: Array.isArray(d.refs) ? d.refs : [],
     plan: {
       goal: plan.goal || '',
@@ -161,7 +243,12 @@ export function normalizeDossier(d) {
       metricValues: Array.isArray(collected.metricValues) ? collected.metricValues : [],
       materials: Array.isArray(collected.materials) ? collected.materials : [],
       people: Array.isArray(collected.people) ? collected.people : [],
+      // 兼容旧档案：normalize 从前漏补 places（useCollected 读写它，timeline 块引用它）。
+      places: Array.isArray(collected.places) ? collected.places : [],
+      summary: collected.summary || '',
+      highlights: Array.isArray(collected.highlights) ? collected.highlights : [],
     },
+    detailPage: normalizeDetailPage(d.detailPage),
   }
 }
 

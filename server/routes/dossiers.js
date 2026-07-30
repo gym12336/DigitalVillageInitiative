@@ -8,7 +8,27 @@ import { genId } from '../lib/genId.js'
 
 export function makeDossiersRouter(db, secret) {
   const router = Router()
-  router.use(makeAuth(secret, db)) // 整个域都需登录
+
+  // —— 公开成果长廊（无需登录）：必须在 auth 中间件之前注册 ——
+  // 跨队列出已发布成果预览，可选 ?villageId= 过滤、?limit= 限量。
+  router.get('/published', (req, res, next) => {
+    try {
+      res.json({ dossiers: svc.listPublished(db, { villageId: req.query.villageId, limit: req.query.limit }) })
+    } catch (e) {
+      next(e)
+    }
+  })
+
+  // 公开读取单份已发布成果（未发布/不存在 → 404）。
+  router.get('/published/:id', (req, res, next) => {
+    try {
+      res.json({ dossier: svc.getPublished(db, req.params.id) })
+    } catch (e) {
+      next(e)
+    }
+  })
+
+  router.use(makeAuth(secret, db)) // 以下整个域都需登录
 
   // 列出某队档案：必须带 ?teamId=<id>。
   router.get('/', (req, res, next) => {
@@ -69,6 +89,24 @@ export function makeDossiersRouter(db, secret) {
     try {
       svc.remove(db, req.user, req.params.id)
       res.json({ ok: true })
+    } catch (e) {
+      next(e)
+    }
+  })
+
+  // 发布到公开成果长廊（联动村庄 practices 计数）。
+  router.post('/:id/publish', (req, res, next) => {
+    try {
+      res.json({ dossier: svc.setPublished(db, req.user, req.params.id, true) })
+    } catch (e) {
+      next(e)
+    }
+  })
+
+  // 取消发布（从长廊下架，村庄计数回退）。
+  router.delete('/:id/publish', (req, res, next) => {
+    try {
+      res.json({ dossier: svc.setPublished(db, req.user, req.params.id, false) })
     } catch (e) {
       next(e)
     }

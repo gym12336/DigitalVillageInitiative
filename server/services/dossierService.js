@@ -25,11 +25,45 @@ export function listForTeam(db, user, teamId) {
       `SELECT id, title, stage, created_by, updated_at,
               json_extract(payload, '$.idea')               AS idea,
               json_extract(payload, '$.village')            AS village,
+              json_extract(payload, '$.villageId')          AS villageId,
+              json_extract(payload, '$.published')          AS published,
               json_extract(payload, '$.plan.topic')         AS topic,
               json_extract(payload, '$.plan.targetVillage') AS targetVillage
        FROM dossiers WHERE team_id = ? ORDER BY updated_at DESC`,
     )
     .all(tid)
+}
+
+/**
+ * 公开成果长廊：跨队列出所有「已发布」档案的预览（无需登录也可读，故不校验成员）。
+ * 用 json_extract 在 SQL 内抽标量预览字段，避免全量解析 payload。
+ * 只出 published=true 的档案；按发布时间倒序，可选按 villageId 过滤。
+ * 数据量：几百份档案全表扫描足够（SQLite JSON 无索引，规模够小）。
+ */
+export function listPublished(db, { villageId = '', limit = 60 } = {}) {
+  const where = [`json_extract(payload, '$.published') = 1`]
+  const params = []
+  if (villageId) {
+    where.push(`json_extract(payload, '$.villageId') = ?`)
+    params.push(villageId)
+  }
+  const n = Math.min(Math.max(Number(limit) || 60, 1), 200)
+  return db
+    .prepare(
+      `SELECT id, title, team_id,
+              json_extract(payload, '$.idea')          AS idea,
+              json_extract(payload, '$.village')       AS village,
+              json_extract(payload, '$.villageId')     AS villageId,
+              json_extract(payload, '$.province')      AS province,
+              json_extract(payload, '$.cover')         AS cover,
+              json_extract(payload, '$.publishedAt')   AS publishedAt,
+              json_extract(payload, '$.plan.topic')    AS topic
+       FROM dossiers
+       WHERE ${where.join(' AND ')}
+       ORDER BY json_extract(payload, '$.publishedAt') DESC
+       LIMIT ?`,
+    )
+    .all(...params, n)
 }
 
 /** 取单份档案完整数据（校验我是该档案所属队成员）。返回解析后的 dossier 对象。 */
@@ -38,6 +72,18 @@ export function getForUser(db, user, id) {
   if (!row) throw httpError(404, '档案不存在')
   assertMember(db, user.id, row.team_id)
   return JSON.parse(row.payload)
+}
+
+/**
+ * 公开读取单份「已发布」档案（无需登录，供成果长廊详情页）。
+ * 未发布或不存在一律 404（不泄露未公开档案的存在与内容）。
+ */
+export function getPublished(db, id) {
+  const row = rowById(db, id)
+  if (!row) throw httpError(404, '成果不存在')
+  const dossier = JSON.parse(row.payload)
+  if (!dossier.published) throw httpError(404, '成果不存在')
+  return dossier
 }
 
 // —— 写 ——
@@ -74,6 +120,45 @@ export function update(db, user, id, dossier, now = new Date().toISOString(), op
     'UPDATE dossiers SET title = ?, stage = ?, payload = ?, updated_at = ? WHERE id = ?',
   ).run(title, stage, payload, now, id)
   return getForUser(db, user, id)
+}
+
+/**
+ * 发布 / 取消发布一份档案（校验我是该档案所属队成员）。
+ * - 把 payload 里的 published/publishedAt/cover 写实，title/stage 保持不变。
+ * - 若档案关联了百科村庄（villageId 非空），联动该村 practices 计数：
+ *   发布 +1、取消 -1（下限 0）。手填目标地（无 villageId）不计数。
+ * - 幂等：状态未变则不重复调整计数。
+ * 单事务保证「档案状态」与「村庄计数」一致。返回更新后的 dossier。
+ */
+export function setPublished(db, user, id, publish, now = new Date().toISOString()) {
+  const row = rowById(db, id)
+  if (!row) throw httpError(404, '档案不存在')
+  assertMember(db, user.id, row.team_id)
+
+  const dossier = JSON.parse(row.payload)
+  const was = !!dossier.published
+  const want = !!publish
+  if (was === want) return dossier // 幂等：无变化直接返回
+
+  dossier.published = want
+  dossier.publishedAt = want ? now : ''
+  const { title, stage, payload } = validateDossier({ ...dossier, id })
+
+  const villageId = dossier.villageId || ''
+  const run = db.transaction(() => {
+    db.prepare(
+      'UPDATE dossiers SET title = ?, stage = ?, payload = ?, updated_at = ? WHERE id = ?',
+    ).run(title, stage, payload, now, id)
+    if (villageId) {
+      // 计数下限 0，避免历史脏数据把计数刷成负。
+      const delta = want ? 1 : -1
+      db.prepare(
+        'UPDATE villages SET practices = MAX(0, practices + ?) WHERE id = ?',
+      ).run(delta, villageId)
+    }
+  })
+  run()
+  return dossier
 }
 
 /** 删除（校验我是该队成员且本人建档）。返回 true。 */

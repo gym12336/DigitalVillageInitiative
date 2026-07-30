@@ -204,3 +204,86 @@ describe('server/services/dossierService', () => {
     expect(svc.listForTeam(db, team1a, t1)).toHaveLength(0)
   })
 })
+
+// —— 发布 / 公开成果长廊 ——
+
+// 造一个村庄行（practices 初值可指定），供计数联动断言。
+function seedVillage(id, practices = 0) {
+  db.prepare(
+    `INSERT INTO villages (id, name, practices, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
+  ).run(id, id + '村', practices, NOW, NOW)
+}
+
+describe('server/services/dossierService 发布', () => {
+  it('发布：写实 published/publishedAt，关联村庄 practices +1', () => {
+    const { team1a, t1 } = seed()
+    seedVillage('v-a', 0)
+    svc.create(db, team1a, t1, { id: 'd1', title: 'T', stage: 'result', villageId: 'v-a' }, NOW)
+
+    const out = svc.setPublished(db, team1a, 'd1', true, '2026-07-20T00:00:00.000Z')
+    expect(out.published).toBe(true)
+    expect(out.publishedAt).toBe('2026-07-20T00:00:00.000Z')
+    expect(db.prepare('SELECT practices FROM villages WHERE id = ?').get('v-a').practices).toBe(1)
+  })
+
+  it('取消发布：practices -1；幂等（重复取消不再减）', () => {
+    const { team1a, t1 } = seed()
+    seedVillage('v-a', 0)
+    svc.create(db, team1a, t1, { id: 'd1', title: 'T', stage: 'result', villageId: 'v-a' }, NOW)
+    svc.setPublished(db, team1a, 'd1', true, NOW)
+    svc.setPublished(db, team1a, 'd1', false, NOW)
+    expect(db.prepare('SELECT practices FROM villages WHERE id = ?').get('v-a').practices).toBe(0)
+    // 幂等：已是未发布，再取消不应把计数减成负
+    const again = svc.setPublished(db, team1a, 'd1', false, NOW)
+    expect(again.published).toBe(false)
+    expect(db.prepare('SELECT practices FROM villages WHERE id = ?').get('v-a').practices).toBe(0)
+  })
+
+  it('重复发布幂等：practices 不重复累加', () => {
+    const { team1a, t1 } = seed()
+    seedVillage('v-a', 0)
+    svc.create(db, team1a, t1, { id: 'd1', title: 'T', stage: 'result', villageId: 'v-a' }, NOW)
+    svc.setPublished(db, team1a, 'd1', true, NOW)
+    svc.setPublished(db, team1a, 'd1', true, NOW)
+    expect(db.prepare('SELECT practices FROM villages WHERE id = ?').get('v-a').practices).toBe(1)
+  })
+
+  it('手填目标地（无 villageId）：发布成功但不动任何村庄计数', () => {
+    const { team1a, t1 } = seed()
+    seedVillage('v-a', 5)
+    svc.create(db, team1a, t1, { id: 'd1', title: 'T', stage: 'result', village: '某村' }, NOW)
+    const out = svc.setPublished(db, team1a, 'd1', true, NOW)
+    expect(out.published).toBe(true)
+    expect(db.prepare('SELECT practices FROM villages WHERE id = ?').get('v-a').practices).toBe(5)
+  })
+
+  it('非成员不能发布他队档案（抛错）', () => {
+    const { team1a, team2, t1 } = seed()
+    svc.create(db, team1a, t1, { id: 'd1', title: 'T', stage: 'result' }, NOW)
+    expect(() => svc.setPublished(db, team2, 'd1', true, NOW)).toThrow()
+  })
+
+  it('listPublished：只出已发布，按 publishedAt 倒序，可按 villageId 过滤', () => {
+    const { team1a, t1 } = seed()
+    seedVillage('v-a'); seedVillage('v-b')
+    svc.create(db, team1a, t1, { id: 'd1', title: 'A', stage: 'result', villageId: 'v-a' }, NOW)
+    svc.create(db, team1a, t1, { id: 'd2', title: 'B', stage: 'result', villageId: 'v-b' }, NOW)
+    svc.create(db, team1a, t1, { id: 'd3', title: 'C（未发布）', stage: 'result', villageId: 'v-a' }, NOW)
+    svc.setPublished(db, team1a, 'd1', true, '2026-07-20T00:00:00.000Z')
+    svc.setPublished(db, team1a, 'd2', true, '2026-07-21T00:00:00.000Z')
+
+    const all = svc.listPublished(db, {})
+    expect(all.map((r) => r.id)).toEqual(['d2', 'd1']) // 未发布的 d3 不在内；倒序
+    const onlyA = svc.listPublished(db, { villageId: 'v-a' })
+    expect(onlyA.map((r) => r.id)).toEqual(['d1'])
+  })
+
+  it('getPublished：已发布可读；未发布/不存在均 404', () => {
+    const { team1a, t1 } = seed()
+    svc.create(db, team1a, t1, { id: 'd1', title: 'A', stage: 'result' }, NOW)
+    expect(() => svc.getPublished(db, 'd1')).toThrow(/不存在/) // 未发布
+    svc.setPublished(db, team1a, 'd1', true, NOW)
+    expect(svc.getPublished(db, 'd1').title).toBe('A')
+    expect(() => svc.getPublished(db, 'nope')).toThrow(/不存在/)
+  })
+})

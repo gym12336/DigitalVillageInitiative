@@ -158,6 +158,33 @@ export function apiDeleteDossier(id) {
 export function apiImportDossiers(teamId, dossiers) {
   return request('/api/dossiers/import', { method: 'POST', body: { teamId, dossiers } })
 }
+/** 发布到公开成果长廊。返回更新后的档案。 */
+export async function apiPublishDossier(id) {
+  const data = await request(`/api/dossiers/${encodeURIComponent(id)}/publish`, { method: 'POST' })
+  return data && data.dossier
+}
+/** 取消发布（下架）。返回更新后的档案。 */
+export async function apiUnpublishDossier(id) {
+  const data = await request(`/api/dossiers/${encodeURIComponent(id)}/publish`, { method: 'DELETE' })
+  return data && data.dossier
+}
+
+// —— 公开成果长廊（无需登录）——
+
+/** 跨队已发布成果预览列表。可选 { villageId, limit }。返回数组。 */
+export async function apiListPublished({ villageId = '', limit = 60 } = {}) {
+  const params = new URLSearchParams()
+  if (villageId) params.set('villageId', villageId)
+  if (limit) params.set('limit', String(limit))
+  const qs = params.toString()
+  const data = await request(`/api/dossiers/published${qs ? '?' + qs : ''}`)
+  return (data && data.dossiers) || []
+}
+/** 公开读取单份已发布成果完整数据。 */
+export async function apiGetPublished(id) {
+  const data = await request(`/api/dossiers/published/${encodeURIComponent(id)}`)
+  return data && data.dossier
+}
 
 // —— 方案生成域 ——
 

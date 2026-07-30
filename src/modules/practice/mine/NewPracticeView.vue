@@ -15,17 +15,12 @@
           <div class="team-chip">🚩 {{ teamName || '当前队' }}</div>
         </div>
 
-        <!-- 目标地 -->
-        <label class="field">
+        <!-- 目标地：优先关联百科村庄，找不到可手填 -->
+        <div class="field">
           <span class="field-label">目标地 <i class="req">*</i></span>
-          <input
-            v-model.trim="form.village"
-            class="field-input"
-            :class="{ invalid: errors.village }"
-            placeholder="如 陈家铺村"
-          />
+          <VillagePicker v-model="loc" :invalid="!!errors.village" />
           <span v-if="errors.village" class="field-err">{{ errors.village }}</span>
-        </label>
+        </div>
 
         <!-- 实践主题 -->
         <label class="field">
@@ -80,6 +75,7 @@ import { reactive, ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppToast from '@/components/AppToast.vue'
 import AuthGate from './AuthGate.vue'
+import VillagePicker from './VillagePicker.vue'
 import { addDossier } from './dossier.js'
 import { apiGetTeam } from './api.js'
 
@@ -90,15 +86,34 @@ const teamId = computed(() => Number(route.params.teamId))
 const teamName = ref('')
 
 const form = reactive({
-  village: '',
   topic: '',
   startDate: '',
   endDate: '',
   idea: '',
 })
+// 村庄关联：VillagePicker 回填 { villageId, village, province }。
+// villageId 空 = 手填（弱绑定），village 名始终存在。
+const loc = reactive({ villageId: '', village: '', province: '' })
 const errors = reactive({ village: '', topic: '', date: '' })
 const busy = ref(false)
 const toastRef = ref(null)
+
+// 从百科「在此发起实践」跳来时，预填目标村（读一次即清，避免污染后续新建）。
+const PREFILL_KEY = 'sx.practice.prefillVillage'
+onMounted(() => {
+  try {
+    const raw = sessionStorage.getItem(PREFILL_KEY)
+    if (raw) {
+      const v = JSON.parse(raw)
+      if (v && v.village) {
+        loc.villageId = v.villageId || ''
+        loc.village = v.village
+        loc.province = v.province || ''
+      }
+      sessionStorage.removeItem(PREFILL_KEY)
+    }
+  } catch { /* 忽略：降级为空表单 */ }
+})
 
 // 建档归属当前队；取队名用于档案标题（队名·主题）。
 onMounted(async () => {
@@ -112,7 +127,7 @@ onMounted(async () => {
 })
 
 function validate() {
-  errors.village = form.village ? '' : '请填写目标地'
+  errors.village = loc.village ? '' : '请选择或填写目标地'
   errors.topic = form.topic ? '' : '请填写实践主题'
   errors.date =
     form.startDate && form.endDate && form.endDate < form.startDate ? '结束时间不能早于开始时间' : ''
@@ -125,7 +140,9 @@ async function onSubmit() {
   try {
     const d = await addDossier(teamId.value, {
       teamName: teamName.value,
-      village: form.village,
+      village: loc.village,
+      villageId: loc.villageId,
+      province: loc.province,
       topic: form.topic,
       startDate: form.startDate,
       endDate: form.endDate,

@@ -66,6 +66,22 @@ describe('createDossier（纯函数，不落库）', () => {
     expect(createDossier({ teamName: '浙大团' }).title).toBe('浙大团')
     expect(createDossier({ topic: '非遗文化挖掘' }).title).toBe('非遗文化挖掘')
   })
+
+  it('关联百科村庄：villageId/province 落库，published 默认未发布', () => {
+    const d = createDossier({ village: '陈家铺村', villageId: 'v-chenjiapu', province: '浙江省' })
+    expect(d.villageId).toBe('v-chenjiapu')
+    expect(d.province).toBe('浙江省')
+    expect(d.published).toBe(false)
+    expect(d.publishedAt).toBe('')
+    expect(d.cover).toBe('')
+  })
+
+  it('手填目标地（无 villageId）：villageId/province 为空，village 名仍在', () => {
+    const d = createDossier({ village: '某小村' })
+    expect(d.village).toBe('某小村')
+    expect(d.villageId).toBe('')
+    expect(d.province).toBe('')
+  })
 })
 
 describe('loadDossiers 归一化后端预览字段', () => {
@@ -88,6 +104,20 @@ describe('loadDossiers 归一化后端预览字段', () => {
     expect(d.createdBy).toBe(7)
     expect(d.plan).toEqual({ topic: '教育', targetVillage: '桃源村小学' })
     expect(d.idea).toBe('想法')
+  })
+
+  it('预览回填 villageId/published（兼容后端 village_id 蛇形字段与缺省）', async () => {
+    api.apiListDossiers.mockResolvedValue([
+      { id: 'a', title: 'A', stage: 'result', villageId: 'v-1', published: 1 },
+      { id: 'b', title: 'B', stage: 'plan', village_id: 'v-2' },
+      { id: 'c', title: 'C', stage: 'plan' },
+    ])
+    const [a, b, c] = await loadDossiers()
+    expect(a.villageId).toBe('v-1')
+    expect(a.published).toBe(true)
+    expect(b.villageId).toBe('v-2') // 蛇形回退
+    expect(c.villageId).toBe('')
+    expect(c.published).toBe(false)
   })
 })
 
@@ -210,6 +240,30 @@ describe('normalizeDossier 兼容旧档案（补新 plan 字段）', () => {
     expect(d.plan.risks).toEqual(['R'])
     expect(d.plan.phases).toHaveLength(1)
     expect(d.plan.source).toBe('ai')
+  })
+
+  it('旧档案无 villageId/published/province → 补空/false，不误判已发布', async () => {
+    api.apiGetDossier.mockResolvedValue({ id: 'd1', stage: 'plan', village: '老村', plan: {} })
+    const d = await getDossier('d1')
+    expect(d.villageId).toBe('')
+    expect(d.province).toBe('')
+    expect(d.published).toBe(false)
+    expect(d.publishedAt).toBe('')
+    expect(d.cover).toBe('')
+    expect(d.village).toBe('老村') // 已有值不动
+  })
+
+  it('已发布档案：published/publishedAt/villageId 原样保留', async () => {
+    api.apiGetDossier.mockResolvedValue({
+      id: 'd1', stage: 'result', village: '陈家铺村', villageId: 'v-c', province: '浙江省',
+      published: true, publishedAt: '2026-07-20T00:00:00.000Z', cover: 'x.jpg', plan: {},
+    })
+    const d = await getDossier('d1')
+    expect(d.published).toBe(true)
+    expect(d.publishedAt).toBe('2026-07-20T00:00:00.000Z')
+    expect(d.villageId).toBe('v-c')
+    expect(d.province).toBe('浙江省')
+    expect(d.cover).toBe('x.jpg')
   })
 })
 

@@ -55,6 +55,21 @@ export async function apiBigComponent(intent = '') {
 }
 
 /**
+ * 详情页自然语言编辑：把指令翻译成一组待确认的板块级操作 ops。
+ * @param {object} data - { instruction, blocks:[{type,visible}] }
+ * @returns {Promise<{ops, source}>} 失败静默回落 { ops:[], source:'error' }
+ */
+export async function apiEditDetail(data = {}) {
+  try {
+    const r = await request('/api/practice/media/edit-detail', { method: 'POST', body: data })
+    if (r && Array.isArray(r.ops)) return r
+    return { ops: [], source: 'error' }
+  } catch {
+    return { ops: [], source: 'error' }
+  }
+}
+
+/**
  * 文案润色。
  * @param {string} text - 待润色文本
  * @param {string} [context] - 上下文

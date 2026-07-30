@@ -62,7 +62,14 @@
             </div>
             <h3 class="dc-title">{{ d.title }}</h3>
             <p class="dc-meta">
-              <span v-if="d.plan?.targetVillage || d.village">📍 {{ d.plan?.targetVillage || d.village }}</span>
+              <!-- 关联了百科村庄：可点跳百科；仅手填：纯文本 -->
+              <button
+                v-if="d.villageId"
+                class="dc-village link"
+                title="查看该村百科"
+                @click.stop="goVillage(d.villageId)"
+              >📍 {{ d.village || d.plan?.targetVillage }}</button>
+              <span v-else-if="d.plan?.targetVillage || d.village">📍 {{ d.plan?.targetVillage || d.village }}</span>
               <span v-if="d.plan?.topic">· {{ d.plan.topic }}</span>
             </p>
             <p class="dc-idea">{{ d.idea || '还没有填写 idea' }}</p>
@@ -240,6 +247,10 @@ function backToTeams() {
 function onNew() {
   router.push(`/practice/mine/team/${teamId.value}/new`)
 }
+// 跳到该村百科详情（仅关联了百科村庄的档案可用）。
+function goVillage(id) {
+  router.push(`/villages/${encodeURIComponent(id)}`)
+}
 async function onRemove(d) {
   if (!window.confirm(`确认删除实践「${d.title}」？此操作不可撤销。`)) return
   try {
@@ -336,7 +347,9 @@ async function copyCode(code) {
 .dc-del { border: none; background: transparent; cursor: pointer; font-size: .95rem; opacity: .5; transition: opacity var(--transition); }
 .dc-del:hover { opacity: 1; }
 .dc-title { margin: .1rem 0 0; font-size: 1.1rem; color: var(--color-text); }
-.dc-meta { margin: 0; font-size: .82rem; color: var(--color-text-secondary); display: flex; flex-wrap: wrap; gap: .3rem; }
+.dc-meta { margin: 0; font-size: .82rem; color: var(--color-text-secondary); display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.dc-village.link { border: none; background: transparent; padding: 0; font: inherit; color: var(--color-primary); cursor: pointer; }
+.dc-village.link:hover { text-decoration: underline; }
 .dc-idea {
   margin: .2rem 0 0; font-size: .86rem; color: var(--color-text-light); line-height: 1.5; flex: 1;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;

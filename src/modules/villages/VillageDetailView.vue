@@ -271,14 +271,20 @@
       </section>
 
       <!-- ▍关联：该村实践成果 -->
-      <section id="toc-results" v-if="relatedResults.length" class="block section-alt">
-        <h2 class="b-title">该村实践成果</h2>
-        <div class="res-grid">
-          <article v-for="r in relatedResults" :key="r.id" class="res-card" @click="goPractice">
-            <div class="res-cover" :style="{ backgroundImage: `url(${r.cover})` }"></div>
+      <section id="toc-results" class="block section-alt">
+        <div class="res-head">
+          <h2 class="b-title">该村实践成果</h2>
+          <button class="res-cta" @click="goStartPractice">在此发起实践 →</button>
+        </div>
+        <div v-if="relatedResults.length" class="res-grid">
+          <article v-for="r in relatedResults" :key="r.id" class="res-card" @click="goPractice(r)">
+            <div class="res-cover" :style="{ backgroundImage: `url(${r.cover})` }">
+              <span v-if="r._real" class="res-real">真实成果</span>
+            </div>
             <div class="res-body"><p class="res-title">{{ r.title }}</p><p class="res-school">{{ r.school }}</p></div>
           </article>
         </div>
+        <p v-else class="res-empty">还没有团队在这里发布实践成果。成为第一个 —— 点「在此发起实践」，成果发布后将展示在这里。</p>
       </section>
 
       <!-- ▍关联：推荐村落 -->
@@ -373,11 +379,14 @@ import { createGeoLoader } from '@/lib/geoLoader.js'
 import { scatterGuidePoints, nearbyVillages, similarVillages, festivalTimeline } from '@/lib/encyclopedia.js'
 import { generateVillagePoster, downloadDataUrl } from '@/lib/villagePoster.js'
 import practiceData from '@/modules/practice/practice-data.json'
+import { apiListPublished } from '@/modules/practice/mine/api.js'
 
 const route = useRoute()
 const village = ref(null)
 const loading = ref(true)
 const error = ref('')
+// 该村真实已发布成果（按 villageId 精确关联）。
+const publishedForVillage = ref([])
 
 // 记住来源页：回退到进入本页前的那个百科子页，而非固定回全部村庄。
 // history.state.back 是进入本页前的 fullPath；须在任何内部导航前读取（setup 时快照）。
@@ -421,6 +430,7 @@ async function loadVillage(id) {
     await nextTick()
     renderLocMap()
     loadAllVillagesForRec()
+    loadPublishedForVillage(id)
   } catch (e) {
     error.value = e.message || '加载失败'
   } finally {
@@ -656,7 +666,7 @@ const CONDITIONAL_SLUGS = {
   'toc-festivals': () => !!(village.value?.festivals && village.value.festivals.length),
   'toc-guide': () => true,
   'toc-people': () => true,
-  'toc-results': () => relatedResults.value.length > 0,
+  'toc-results': () => true, // 恒显示：有成果列成果，无成果显发起实践入口
   'toc-recommend': () => recommendTotal.value > 0,
 }
 
@@ -749,12 +759,49 @@ const peopleHint = computed(() => {
 })
 
 /* ---- 该村实践成果 ---- */
+// 拉该村真实已发布成果（按 villageId）。失败/空则回落静态示例数据。
+async function loadPublishedForVillage(id) {
+  publishedForVillage.value = []
+  try {
+    const rows = await apiListPublished({ villageId: id, limit: 6 })
+    publishedForVillage.value = rows.map((d) => ({
+      id: 'pub-' + d.id,
+      _real: true,
+      _dossierId: d.id,
+      title: d.title || '未命名成果',
+      school: d.topic || '实践成果',
+      cover: d.cover || '',
+    }))
+  } catch {
+    publishedForVillage.value = []
+  }
+}
+
 const relatedResults = computed(() => {
+  // 优先展示真实已发布成果；没有真实成果时回落到静态示例（按村名匹配）。
+  if (publishedForVillage.value.length) return publishedForVillage.value.slice(0, 3)
   if (!village.value) return []
   return (practiceData.results || []).filter((r) => r.village === village.value.name).slice(0, 3)
 })
 
-function goPractice() { window.location.hash = '#/practice' }
+// 真实成果 → 跳该成果详情页（未生成时详情页自会给占位）；示例态 → 去公开长廊。
+function goPractice(r) {
+  if (r && r._real && r._dossierId) window.location.hash = `#/practice/result/${encodeURIComponent(r._dossierId)}`
+  else window.location.hash = '#/practice'
+}
+
+// 「在此发起实践」：把本村暂存到 sessionStorage，跳「我的实践」中枢。
+// 建档页（NewPracticeView）挂载时读取并预填目标村，跨「选队→建档」多跳不丢。
+const PREFILL_KEY = 'sx.practice.prefillVillage'
+function goStartPractice() {
+  const v = village.value
+  if (v) {
+    try {
+      sessionStorage.setItem(PREFILL_KEY, JSON.stringify({ villageId: v.id, village: v.name, province: v.province || '' }))
+    } catch { /* 隐私模式：忽略，降级为不预填 */ }
+  }
+  window.location.hash = '#/practice/mine'
+}
 
 /* ---- 民俗节庆时间轴 ---- */
 const festivalData = computed(() => festivalTimeline(village.value?.festivals || []))
@@ -1352,6 +1399,17 @@ async function doCoverSubmit() {
 @media (max-width: 500px) { .pe-cards { grid-template-columns: 1fr; } }
 
 /* ===== 实践成果 ===== */
+.res-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.res-head .b-title { margin: 0; }
+.res-cta {
+  flex-shrink: 0; border: 1px solid var(--color-primary); background: var(--color-primary); color: #fff;
+  padding: .5rem 1.2rem; border-radius: 50px; font-size: .88rem; font-weight: 600; cursor: pointer;
+  transition: all var(--transition);
+}
+.res-cta:hover { background: var(--color-primary-dark); border-color: var(--color-primary-dark); transform: translateY(-1px); }
+.res-empty { padding: 2rem; text-align: center; color: var(--color-text-light); background: var(--color-card); border: 1px dashed var(--color-border); border-radius: var(--radius); font-size: .9rem; line-height: 1.7; }
+.res-cover { position: relative; }
+.res-real { position: absolute; left: .5rem; top: .5rem; padding: .1rem .55rem; border-radius: 50px; background: var(--color-primary); color: #fff; font-size: .7rem; font-weight: 600; }
 .res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
 .res-card { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; cursor: pointer; box-shadow: var(--shadow-card); transition: transform var(--transition), box-shadow var(--transition); }
 .res-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-card-hover); }

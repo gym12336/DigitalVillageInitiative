@@ -10,6 +10,7 @@ import { indexMaterial } from '../services/builderAiService.js'
 import { extractFromText } from '../services/practiceExtractService.js'
 import { summarize } from '../services/practiceSummaryService.js'
 import { editCollected } from '../services/practiceEditService.js'
+import { editDetailPage } from '../services/detailEditService.js'
 import { describeImage } from '../services/imageDescribeService.js'
 import { importZip } from '../services/zipImportService.js'
 import { generateNarrative, compileLayout, polishText, generateBigComponent } from '../services/practicePostService.js'
@@ -191,6 +192,21 @@ export function makeMediaRouter({ db, secret, uploadDir }) {
       if (!instruction.trim()) throw httpError(400, '缺少修改指令')
       if (instruction.length > EXTRACT_TEXT_LIMIT) throw httpError(413, '指令过长')
       const result = await editCollected({ snapshot: b.snapshot || {}, instruction })
+      res.json(result)
+    } catch (e) {
+      next(e)
+    }
+  })
+
+  // 详情页自然语言编辑：body { blocks, instruction }，返回一组待确认的板块级操作 ops。
+  // 恒 200：无 key/网络断/失败时 service 静默回落空 ops，source 标出来源。前端确认后才应用。
+  router.post('/edit-detail', async (req, res, next) => {
+    try {
+      const b = req.body || {}
+      const instruction = String(b.instruction || '')
+      if (!instruction.trim()) throw httpError(400, '缺少修改指令')
+      if (instruction.length > EXTRACT_TEXT_LIMIT) throw httpError(413, '指令过长')
+      const result = await editDetailPage({ blocks: b.blocks || [], instruction })
       res.json(result)
     } catch (e) {
       next(e)
