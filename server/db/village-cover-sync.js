@@ -23,19 +23,15 @@ export function syncGeneratedVillageCovers(db, { dryRun = false, allowPartial = 
   const update = db.prepare(`
     UPDATE villages
     SET cover = ?, cover_source = 'ai', cover_updated_at = ?, gallery = ?, updated_at = ?
-    WHERE id = ? AND TRIM(COALESCE(cover, '')) = ''
+    WHERE id = ?
   `)
   const now = new Date().toISOString()
-  const result = { manifestCompleted: completed.length, updated: 0, existingCoverSkipped: 0, villageMissing: 0 }
+  const result = { manifestCompleted: completed.length, updated: 0, villageMissing: 0 }
   const apply = db.transaction(() => {
     for (const item of completed) {
       const row = select.get(item.id)
       if (!row) {
         result.villageMissing++
-        continue
-      }
-      if (String(row.cover || '').trim()) {
-        result.existingCoverSkipped++
         continue
       }
       let gallery = []

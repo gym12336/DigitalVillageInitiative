@@ -28,7 +28,8 @@ if (!SECRET) {
 const db = getDb()
 migrate(db)
 const coverSync = syncGeneratedVillageCovers(db)
-console.log(`乡村百科封面同步完成：更新 ${coverSync.updated}，保留已有 ${coverSync.existingCoverSkipped}`)
+if (coverSync.villageMissing) console.warn(`封面同步：${coverSync.villageMissing} 个村庄不在DB中`)
+console.log(`乡村百科封面同步完成：${coverSync.updated} 个村庄已更新封面`)
 
 const app = createApp({ db, secret: SECRET })
 

@@ -116,9 +116,9 @@ onMounted(load)
 </script>
 
 <style scoped>
-.pd-page { padding: 1.6rem 0 3rem; min-height: 60vh; }
-.container { max-width: 860px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2rem); }
-.pd-back { margin-bottom: 1rem; }
+.pd-page { padding: 0 0 3rem; min-height: 60vh; }
+.container { max-width: 1100px; margin: 0 auto; padding: 0 clamp(1.5rem, 6vw, 3rem); }
+.pd-back { padding-top: .8rem; margin-bottom: 1rem; }
 .pd-back-btn { border: none; background: transparent; cursor: pointer; font-size: .9rem; color: var(--color-text-secondary); padding: .3rem 0; }
 .pd-back-btn:hover { color: var(--color-primary); }
 
