@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 import express from 'express'
 import { getDb } from './db/connection.js'
 import { migrate } from './db/migrate.js'
+import { syncGeneratedVillageCovers } from './db/village-cover-sync.js'
 import { createApp } from './app.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -26,6 +27,8 @@ if (!SECRET) {
 
 const db = getDb()
 migrate(db)
+const coverSync = syncGeneratedVillageCovers(db)
+console.log(`乡村百科封面同步完成：更新 ${coverSync.updated}，保留已有 ${coverSync.existingCoverSkipped}`)
 
 const app = createApp({ db, secret: SECRET })
 

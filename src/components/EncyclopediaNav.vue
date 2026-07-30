@@ -26,8 +26,9 @@ const items = computed(() => {
 
 // /villages 需精确匹配（否则子页也会命中）；其余前缀匹配
 function isActive(path) {
-  if (path === '/villages') return route.path === '/villages'
-  return route.path === path || route.path.startsWith(path + '/')
+  const currentPath = route.path || ''
+  if (path === '/villages') return currentPath === '/villages'
+  return currentPath === path || currentPath.startsWith(path + '/')
 }
 </script>
 

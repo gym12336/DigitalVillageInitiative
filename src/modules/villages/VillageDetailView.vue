@@ -6,6 +6,7 @@
       <transition name="fade" mode="out-in">
         <div :key="galleryIndex" class="g-stage" :style="{ backgroundImage: `url(${gallery[galleryIndex]})` }">
           <img class="g-probe" :src="gallery[galleryIndex]" alt="" @error="onImgError" />
+          <AiCoverBadge v-if="village.coverSource === 'ai' && galleryIndex === 0" class="detail-ai-badge" />
         </div>
       </transition>
       <button v-if="gallery.length > 1" class="g-arrow right" aria-label="下一张" @click="nextImg">›</button>
@@ -374,6 +375,7 @@ import { useRoute } from 'vue-router'
 import * as echarts from 'echarts'
 import AppToast from '@/components/AppToast.vue'
 import DetailToc from '@/components/DetailToc.vue'
+import AiCoverBadge from '@/components/AiCoverBadge.vue'
 import { fetchVillage, fetchAllVillages, recordView, toggleFavorite } from '@/api/villages.js'
 import { createGeoLoader } from '@/lib/geoLoader.js'
 import { scatterGuidePoints, nearbyVillages, similarVillages, festivalTimeline } from '@/lib/encyclopedia.js'
@@ -504,7 +506,11 @@ async function sharePage() {
 }
 
 /* ---- 大图轮播 ---- */
-const gallery = computed(() => (village.value?.gallery && village.value.gallery.length ? village.value.gallery : [village.value?.cover].filter(Boolean)))
+// cover 是当前生效封面，必须优先于可能尚未同步的历史 gallery 数据。
+const gallery = computed(() => {
+  const items = Array.isArray(village.value?.gallery) ? village.value.gallery : []
+  return [...new Set([village.value?.cover, ...items].filter(Boolean))]
+})
 const galleryIndex = ref(0)
 let autoTimer = null
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -1503,7 +1509,7 @@ async function doCoverSubmit() {
 
 /* ===== 封面投稿 ===== */
 .cover-submit-btn {
-  position: absolute; right: clamp(.8rem, 3vw, 2rem); bottom: 1.2rem; z-index: 3;
+  position: absolute; right: clamp(.8rem, 3vw, 2rem); top: 1.2rem; z-index: 3;
   padding: .5rem 1rem; border: none; border-radius: 50px;
   background: rgba(255,255,255,.88); color: var(--color-primary-dark);
   font-size: .85rem; font-weight: 600; cursor: pointer;
@@ -1511,6 +1517,7 @@ async function doCoverSubmit() {
   transition: all .2s; font-family: inherit;
 }
 .cover-submit-btn:hover { background: #fff; transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,.18); }
+:deep(.detail-ai-badge) { right: 6.5rem; }
 
 .cover-modal-mask {
   position: fixed; inset: 0; z-index: 300;

@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-07-28T00:00:00+08:00",
+  "dataSource": "src/data/encyclopedia-villages.json",
+  "assetDirectory": "public/images/villages",
+  "summary": {
+    "total": 12,
+    "affected": 7,
+    "generated": 6,
+    "localized": 1,
+    "skipped": 5,
+    "failed": 0
+  },
+  "style": "横版写实乡村纪录风格，色彩自然克制，画面本身无商业文字、水印或 logo",
+  "disclosure": "AI 生成封面由 coverSource=ai 驱动网页右下角角标；已有实景图不标记为 AI",
+  "villages": [
+    {
+      "id": "chenjiapu",
+      "name": "陈家铺村",
+      "status": "completed",
+      "action": "generated",
+      "coverSource": "ai",
+      "reason": "原图是与村庄无明确对应关系的通用 Unsplash 图片",
+      "features": ["浙南悬崖古村", "黄泥墙黑瓦", "云雾山谷", "竹编"],
+      "oldCover": "https://images.unsplash.com/photo-1523592121529-f6dde35f079e?w=800&q=60",
+      "newCover": "/images/villages/chenjiapu_cover.webp"
+    },
+    {
+      "id": "xidi",
+      "name": "西递村",
+      "status": "skipped",
+      "action": "kept-existing",
+      "reason": "现有 Wikimedia 实景封面有效且与村庄匹配",
+      "oldCover": "https://commons.wikimedia.org/wiki/Special:FilePath/Xidi_-_05.JPG?width=800"
+    },
+    {
+      "id": "hongcun",
+      "name": "宏村",
+      "status": "skipped",
+      "action": "kept-existing",
+      "reason": "现有 Wikimedia 实景封面有效且与村庄匹配",
+      "oldCover": "https://commons.wikimedia.org/wiki/Special:FilePath/Hongcun.jpg?width=800"
+    },
+    {
+      "id": "zhagana",
+      "name": "扎尕那村",
+      "status": "completed",
+      "action": "generated",
+      "coverSource": "ai",
+      "reason": "原图是通用山景，无法体现藏寨聚落",
+      "features": ["甘南藏寨", "木石民居", "石灰岩峰林", "高原农田"],
+      "oldCover": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&q=60",
+      "newCover": "/images/villages/zhagana_cover.webp"
+    },
+    {
+      "id": "zhaoxing",
+      "name": "肇兴侗寨",
+      "status": "skipped",
+      "action": "kept-existing",
+      "reason": "现有 Wikimedia 实景封面有效且与村庄匹配",
+      "oldCover": "https://commons.wikimedia.org/wiki/Special:FilePath/1_zhaoxing_2015.jpg?width=800"
+    },
+    {
+      "id": "danba",
+      "name": "丹巴藏寨",
+      "status": "completed",
+      "action": "localized-existing",
+      "coverSource": "reference",
+      "reason": "现有实景图准确，但外链曾返回 429；保留原图内容并本地化以消除访问波动",
+      "features": ["嘉绒藏寨", "白色民居", "碉楼", "高山河谷"],
+      "oldCover": "https://commons.wikimedia.org/wiki/Special:FilePath/Danba_diaolou.jpg?width=800",
+      "newCover": "/images/villages/danba_cover.webp"
+    },
+    {
+      "id": "huangling",
+      "name": "篁岭村",
+      "status": "skipped",
+      "action": "kept-existing",
+      "reason": "现有 Wikimedia 实景封面有效且与村庄匹配",
+      "oldCover": "https://commons.wikimedia.org/wiki/Special:FilePath/Huangling_Village_20231020_28.jpg?width=800"
+    },
+    {
+      "id": "hemu",
+      "name": "禾木村",
+      "status": "completed",
+      "action": "generated",
+      "coverSource": "ai",
+      "reason": "原图是通用雪山，无法体现图瓦木屋村落",
+      "features": ["阿尔泰山谷", "图瓦木屋", "白桦林", "禾木河"],
+      "oldCover": "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?w=800&q=60",
+      "newCover": "/images/villages/hemu_cover.webp"
+    },
+    {
+      "id": "zhouzhuang",
+      "name": "周庄",
+      "status": "skipped",
+      "action": "kept-existing",
+      "reason": "现有 Wikimedia 实景封面有效且与村庄匹配",
+      "oldCover": "https://commons.wikimedia.org/wiki/Special:FilePath/Zhouzhuang_1.jpg?width=800"
+    },
+    {
+      "id": "yinxing",
+      "name": "银杏村",
+      "status": "completed",
+      "action": "generated",
+      "coverSource": "ai",
+      "reason": "原图实际为海滩，与云南银杏村明显不符",
+      "features": ["腾冲古银杏", "火山石矮墙", "滇西民居", "秋季金黄树冠"],
+      "oldCover": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=60",
+      "newCover": "/images/villages/yinxing_cover.webp"
+    },
+    {
+      "id": "dazhai",
+      "name": "大寨村",
+      "status": "completed",
+      "action": "generated",
+      "coverSource": "ai",
+      "reason": "原图是通用田野，缺少太行山村与梯田特征",
+      "features": ["太行山村", "石砌梯田", "灰砖窑洞民居", "集体农耕景观"],
+      "oldCover": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&q=60",
+      "newCover": "/images/villages/dazhai_cover.webp"
+    },
+    {
+      "id": "longtan",
+      "name": "龙潭村",
+      "status": "completed",
+      "action": "generated",
+      "coverSource": "ai",
+      "reason": "原图是无明确对应关系的通用亚洲建筑图片",
+      "features": ["闽东古村", "黄土墙黑瓦", "溪流石桥", "文创写生空间"],
+      "oldCover": "https://images.unsplash.com/photo-1528181304800-259b08848526?w=800&q=60",
+      "newCover": "/images/villages/longtan_cover.webp"
+    }
+  ]
+}

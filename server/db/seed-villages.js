@@ -1,6 +1,6 @@
 // 一次性数据迁移：将 src/data/encyclopedia-villages.json 中所有村庄导入 SQLite。
 // 运行方式：node server/db/seed-villages.js
-// 幂等：已存在的 id 会跳过（INSERT OR IGNORE）。
+// 幂等：新村庄会插入，已存在村庄只同步封面与图库，避免覆盖后台富化内容。
 
 import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -22,24 +22,30 @@ migrate(db) // 确保 villages 表存在
 const raw = readFileSync(DATA_FILE, 'utf8').replace(/^\uFEFF/, '')
 const villages = JSON.parse(raw)
 const now = new Date().toISOString()
-const count = { inserted: 0, skipped: 0 }
+const existingIds = new Set(db.prepare('SELECT id FROM villages').all().map((row) => row.id))
+const count = { inserted: 0, coversSynced: 0 }
 
 const insert = db.prepare(`
-  INSERT OR IGNORE INTO villages (
+  INSERT INTO villages (
     id, name, full_name, province, city, district, town,
-    summary, intro, cover, cert_level, cert_label, coord_lat, coord_lng,
+    summary, intro, cover, cover_source, cert_level, cert_label, coord_lat, coord_lng,
     views, favorites, practices,
     honors, tags, gallery, guide, socials, manager,
     facts, timeline, specialties, festivals, sections, people,
     created_at, updated_at
   ) VALUES (
     @id, @name, @fullName, @province, @city, @district, @town,
-    @summary, @intro, @cover, @certLevel, @certLabel, @coordLat, @coordLng,
+    @summary, @intro, @cover, @coverSource, @certLevel, @certLabel, @coordLat, @coordLng,
     @views, @favorites, @practices,
     @honors, @tags, @gallery, @guide, @socials, @manager,
     @facts, @timeline, @specialties, @festivals, @sections, @people,
     @now, @now
   )
+  ON CONFLICT(id) DO UPDATE SET
+    cover = excluded.cover,
+    cover_source = excluded.cover_source,
+    gallery = excluded.gallery,
+    updated_at = excluded.updated_at
 `)
 
 const seed = db.transaction(() => {
@@ -55,6 +61,7 @@ const seed = db.transaction(() => {
       summary: v.summary || '',
       intro: v.intro || '',
       cover: v.cover || '',
+      coverSource: v.coverSource || '',
       certLevel: v.certLevel || 'township',
       certLabel: v.certLabel || '',
       coordLat: v.coord?.[1] ?? 0,
@@ -76,13 +83,14 @@ const seed = db.transaction(() => {
       people: JSON.stringify(v.people || []),
       now,
     })
-    result.changes ? count.inserted++ : count.skipped++
+    if (existingIds.has(v.id)) count.coversSynced++
+    else count.inserted++
   }
 })
 
 seed()
 
-console.log(`村庄数据迁移完成：导入 ${count.inserted} 条，跳过 ${count.skipped} 条（共 ${villages.length} 个村）`)
+console.log(`村庄数据迁移完成：导入 ${count.inserted} 条，同步封面 ${count.coversSynced} 条（共 ${villages.length} 个村）`)
 
 // 验证
 const total = db.prepare('SELECT COUNT(*) as cnt FROM villages').get().cnt

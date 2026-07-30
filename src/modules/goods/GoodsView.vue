@@ -69,9 +69,25 @@
           class="pill"
           :class="{ active: sortBy === s.value }"
           type="button"
+          :aria-pressed="sortBy === s.value"
           @click="sortBy = s.value"
         >
           {{ s.label }}
+        </button>
+      </div>
+
+      <div class="quick-filter-row">
+        <span class="filter-label">快捷</span>
+        <button
+          class="favorite-toggle"
+          :class="{ active: favoriteOnly }"
+          type="button"
+          :aria-pressed="favoriteOnly"
+          @click="favoriteOnly = !favoriteOnly"
+        >
+          <span aria-hidden="true">{{ favoriteOnly ? '♥' : '♡' }}</span>
+          仅看我的收藏
+          <b>{{ favoriteIds.size }}</b>
         </button>
       </div>
 
@@ -84,6 +100,7 @@
             class="tag"
             :class="{ active: category === c }"
             type="button"
+            :aria-pressed="category === c"
             @click="category = c"
           >
             {{ c }}
@@ -99,6 +116,7 @@
             class="tag"
             :class="{ active: status === st }"
             type="button"
+            :aria-pressed="status === st"
             @click="status = st"
           >
             {{ st }}
@@ -149,6 +167,12 @@
             <span v-for="tag in g.tags.slice(0, 2)" :key="tag">{{ tag }}</span>
           </div>
           <p class="impact-line">{{ g.impact.metric }}</p>
+          <div class="goods-stats" aria-label="好物关注数据">
+            <span>{{ formatCount(g.views) }} 次浏览</span>
+            <span :class="{ selected: isFavorite(g.id) }">
+              {{ isFavorite(g.id) ? '已收藏' : '收藏' }} {{ formatCount(favoriteCount(g)) }}
+            </span>
+          </div>
           <div class="goods-foot">
             <span class="goods-price">¥{{ g.price }}<span class="unit">/{{ g.unit }}</span></span>
             <span class="story-link">查看故事</span>
@@ -156,7 +180,12 @@
         </div>
       </article>
     </div>
-    <p v-else class="empty">没有找到匹配的好物，试试换个关键词或清除筛选。</p>
+    <div v-else class="empty" role="status">
+      <span class="empty-icon" aria-hidden="true">⌕</span>
+      <h2>{{ favoriteOnly ? '收藏夹里还没有匹配的好物' : '没有找到匹配的好物' }}</h2>
+      <p>试试换个关键词，或清除当前筛选后重新浏览。</p>
+      <button class="empty-reset" type="button" @click="clearFilters">清除筛选</button>
+    </div>
 
     <Teleport to="body">
       <transition name="modal-fade">
@@ -166,10 +195,13 @@
           @click.self="closeDetail"
         >
           <div
+            ref="dialogRef"
             class="modal-dialog"
             role="dialog"
             aria-modal="true"
             :aria-label="`${active.name} 详情`"
+            tabindex="-1"
+            @keydown.tab="trapDialogFocus"
           >
             <button class="modal-close" type="button" aria-label="关闭" @click="closeDetail">×</button>
 
@@ -205,9 +237,9 @@
 
                 <p class="modal-meta">
                   守护人 <b>{{ active.guardian }}</b>
-                  <span class="dot">·</span>
-                  {{ active.purchaseNote }}
                 </p>
+
+                <p class="purchase-note">{{ active.purchaseNote }}</p>
 
                 <p class="modal-short">{{ active.shortDesc }}</p>
 
@@ -236,13 +268,32 @@
                     <span class="modal-unit">/ {{ active.unit }}</span>
                   </div>
                   <div class="modal-actions">
-                    <button class="ghost-btn" type="button" @click="toggleLike">
+                    <button
+                      class="ghost-btn"
+                      :class="{ active: liked }"
+                      type="button"
+                      :aria-pressed="liked"
+                      @click="toggleLike"
+                    >
                       {{ liked ? '已点赞' : '点赞' }}
                     </button>
-                    <button class="ghost-btn" type="button" @click="toggleFav">
-                      {{ faved ? '已收藏' : '收藏' }}
+                    <button
+                      class="ghost-btn"
+                      :class="{ active: faved }"
+                      type="button"
+                      :aria-pressed="faved"
+                      @click="toggleFav"
+                    >
+                      {{ faved ? '已收藏' : '收藏' }} {{ favoriteCount(active) }}
                     </button>
-                    <button class="buy-btn" type="button" @click="onBuy">助力购买</button>
+                    <button
+                      class="buy-btn"
+                      :class="`tone-${activeAction.tone}`"
+                      type="button"
+                      @click="onBuy"
+                    >
+                      {{ activeAction.label }}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -257,21 +308,35 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import goodsData from './goods-data.json'
 import GoodsToast from './GoodsToast.vue'
+import {
+  filterAndSortGoods,
+  getFavoriteCount,
+  getGoodsAction,
+  parseGoodsPreferences,
+  toggleGoodsId,
+} from './goodsCatalog.js'
+
+const PREFERENCES_KEY = 'shuxiang.goods.preferences.v1'
+const validGoodsIds = new Set(goodsData.map((goods) => goods.id))
 
 const keyword = ref('')
 const sortBy = ref('newest')
 const category = ref('全部')
 const status = ref('全部')
+const favoriteOnly = ref(false)
 const brokenImages = ref(new Set())
+const likedIds = ref(new Set())
+const favoriteIds = ref(new Set())
 
 const sortOptions = [
   { value: 'newest', label: '最新上架' },
   { value: 'hot', label: '最受关注' },
   { value: 'fav', label: '最多收藏' },
   { value: 'priceAsc', label: '价格低-高' },
+  { value: 'priceDesc', label: '价格高-低' },
 ]
 const categories = ['全部', ...new Set(goodsData.map((g) => g.category))]
 const statuses = ['全部', ...new Set(goodsData.map((g) => g.status))]
@@ -285,58 +350,26 @@ const heroMetrics = computed(() => [
   { value: totalFamilies.value, label: '户示例受益' },
 ])
 
-const shownGoods = computed(() => {
-  const kw = keyword.value.trim().toLowerCase()
-  const list = goodsData.filter((g) => {
-    const specText = (g.specs ?? []).map((spec) => `${spec.label} ${spec.value}`).join(' ')
-    const matchKw =
-      !kw ||
-      [
-        g.name,
-        g.origin,
-        g.village,
-        g.category,
-        g.guardian,
-        g.shortDesc,
-        g.story,
-        g.impact?.metric,
-        g.impact?.text,
-        ...(g.tags ?? []),
-        specText,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(kw)
-    const matchCat = category.value === '全部' || g.category === category.value
-    const matchStatus = status.value === '全部' || g.status === status.value
-    return matchKw && matchCat && matchStatus
-  })
-
-  const sorted = [...list]
-  switch (sortBy.value) {
-    case 'hot':
-      sorted.sort((a, b) => b.views - a.views)
-      break
-    case 'fav':
-      sorted.sort((a, b) => b.favorites - a.favorites)
-      break
-    case 'priceAsc':
-      sorted.sort((a, b) => a.price - b.price)
-      break
-    case 'newest':
-    default:
-      sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  }
-  return sorted
-})
+const shownGoods = computed(() => filterAndSortGoods(goodsData, {
+  keyword: keyword.value,
+  category: category.value,
+  status: status.value,
+  sortBy: sortBy.value,
+  favoriteOnly: favoriteOnly.value,
+  favoriteIds: favoriteIds.value,
+}))
 
 const hasActiveFilter = computed(
-  () => !!keyword.value.trim() || category.value !== '全部' || status.value !== '全部'
+  () => !!keyword.value.trim()
+    || category.value !== '全部'
+    || status.value !== '全部'
+    || favoriteOnly.value
 )
 const summaryText = computed(() => {
   const parts = []
   if (category.value !== '全部') parts.push(category.value)
   if (status.value !== '全部') parts.push(status.value)
+  if (favoriteOnly.value) parts.push('我的收藏')
   if (keyword.value.trim()) parts.push(`“${keyword.value.trim()}”`)
   const scope = parts.length ? parts.join(' / ') : '全部好物'
   return `当前：${scope}，共 ${shownGoods.value.length} 件`
@@ -346,6 +379,7 @@ function clearFilters() {
   keyword.value = ''
   category.value = '全部'
   status.value = '全部'
+  favoriteOnly.value = false
 }
 
 function coverStyle(g) {
@@ -367,40 +401,106 @@ function statusClass(st) {
     可购买: 'st-buy',
     预售中: 'st-pre',
     众筹中: 'st-crowd',
-  }[st]
+  }[st] ?? 'st-unknown'
 }
 
 const active = ref(null)
-const liked = ref(false)
-const faved = ref(false)
 const toastRef = ref(null)
+const dialogRef = ref(null)
+let lastFocusedElement = null
+
+const liked = computed(() => !!active.value && likedIds.value.has(active.value.id))
+const faved = computed(() => !!active.value && favoriteIds.value.has(active.value.id))
+const activeAction = computed(() => getGoodsAction(active.value?.status))
+
+function isFavorite(id) {
+  return favoriteIds.value.has(id)
+}
+
+function favoriteCount(goods) {
+  return getFavoriteCount(goods, favoriteIds.value)
+}
+
+function formatCount(value) {
+  return new Intl.NumberFormat('zh-CN').format(Number(value) || 0)
+}
+
+function persistPreferences() {
+  try {
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify({
+      likedIds: [...likedIds.value],
+      favoriteIds: [...favoriteIds.value],
+    }))
+  } catch {
+    // 浏览器禁用本地存储时，保留当前会话内状态。
+  }
+}
+
+function restorePreferences() {
+  try {
+    const saved = parseGoodsPreferences(localStorage.getItem(PREFERENCES_KEY), validGoodsIds)
+    likedIds.value = saved.likedIds
+    favoriteIds.value = saved.favoriteIds
+  } catch {
+    likedIds.value = new Set()
+    favoriteIds.value = new Set()
+  }
+}
 
 function openDetail(g) {
+  lastFocusedElement = document.activeElement
   active.value = g
-  liked.value = false
-  faved.value = false
 }
 function closeDetail() {
   active.value = null
 }
 function toggleLike() {
-  liked.value = !liked.value
+  if (!active.value) return
+  likedIds.value = toggleGoodsId(likedIds.value, active.value.id)
+  persistPreferences()
+  toastRef.value?.show(liked.value ? `已点赞「${active.value.name}」` : `已取消点赞「${active.value.name}」`)
 }
 function toggleFav() {
-  faved.value = !faved.value
+  if (!active.value) return
+  favoriteIds.value = toggleGoodsId(favoriteIds.value, active.value.id)
+  persistPreferences()
+  toastRef.value?.show(faved.value ? `已收藏「${active.value.name}」` : `已取消收藏「${active.value.name}」`)
 }
 function onBuy() {
   if (!active.value) return
-  toastRef.value?.show(`已记录对「${active.value.name}」的助力意向，正式版可对接合作社购买渠道`)
+  toastRef.value?.show(`「${active.value.name}」：${activeAction.value.feedback}`)
 }
 
 function onKeydown(e) {
   if (e.key === 'Escape' && active.value) closeDetail()
 }
-watch(active, (val) => {
+
+function trapDialogFocus(event) {
+  const focusable = dialogRef.value?.querySelectorAll(
+    'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  )
+  if (!focusable?.length) return
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+watch(active, async (val) => {
   document.body.style.overflow = val ? 'hidden' : ''
+  await nextTick()
+  if (val) dialogRef.value?.querySelector('.modal-close')?.focus()
+  else if (lastFocusedElement instanceof HTMLElement) lastFocusedElement.focus()
 })
-onMounted(() => window.addEventListener('keydown', onKeydown))
+onMounted(() => {
+  restorePreferences()
+  window.addEventListener('keydown', onKeydown)
+})
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   document.body.style.overflow = ''
@@ -602,8 +702,15 @@ onBeforeUnmount(() => {
   gap: 0.5rem;
 }
 .sort-pills { margin-bottom: 0.9rem; }
+.quick-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.75rem;
+}
 .pill,
 .tag,
+.favorite-toggle,
 .clear-btn,
 .ghost-btn,
 .buy-btn,
@@ -625,6 +732,35 @@ onBeforeUnmount(() => {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: #fff;
+}
+.favorite-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.4rem 0.78rem;
+  background: #fff;
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.favorite-toggle:hover,
+.favorite-toggle.active {
+  border-color: rgba(224, 122, 95, 0.46);
+  background: rgba(224, 122, 95, 0.08);
+  color: var(--color-highlight);
+}
+.favorite-toggle b {
+  display: grid;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.32rem;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(224, 122, 95, 0.12);
+  font-size: 0.72rem;
 }
 
 .filter-row {
@@ -760,6 +896,7 @@ onBeforeUnmount(() => {
 .st-buy { background: rgba(107, 140, 92, 0.92); }
 .st-pre { background: rgba(212, 163, 115, 0.94); }
 .st-crowd { background: rgba(224, 122, 95, 0.94); }
+.st-unknown { background: rgba(90, 90, 90, 0.88); }
 
 .goods-body {
   display: flex;
@@ -813,6 +950,23 @@ onBeforeUnmount(() => {
   font-size: 0.82rem;
   font-weight: 700;
 }
+.goods-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  margin-top: 0.55rem;
+  color: var(--color-text-light);
+  font-size: 0.76rem;
+}
+.goods-stats span + span::before {
+  content: "·";
+  margin-right: 0.72rem;
+  color: var(--color-border);
+}
+.goods-stats .selected {
+  color: var(--color-highlight);
+  font-weight: 700;
+}
 .goods-foot {
   display: flex;
   align-items: center;
@@ -837,9 +991,44 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 .empty {
-  color: var(--color-text-light);
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  border: 1px dashed rgba(107, 140, 92, 0.28);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.62);
   text-align: center;
-  padding: 3rem 0;
+  padding: 3.2rem 1.2rem;
+}
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: rgba(107, 140, 92, 0.1);
+  color: var(--color-primary);
+  font-size: 1.65rem;
+}
+.empty h2 {
+  color: var(--color-primary-dark);
+  font-size: 1.12rem;
+}
+.empty p {
+  color: var(--color-text-light);
+  font-size: 0.88rem;
+}
+.empty-reset {
+  margin-top: 0.45rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .modal-mask {
@@ -979,6 +1168,15 @@ onBeforeUnmount(() => {
   color: var(--color-text-light);
 }
 .modal-meta b { color: var(--color-primary); }
+.purchase-note {
+  margin: -0.55rem 0 1rem;
+  border-left: 3px solid var(--color-accent);
+  padding: 0.5rem 0.72rem;
+  background: rgba(232, 201, 155, 0.14);
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
 .modal-short {
   margin: 0 0 0.8rem;
   color: var(--color-text);
@@ -1066,9 +1264,14 @@ onBeforeUnmount(() => {
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
+.ghost-btn.active {
+  border-color: rgba(224, 122, 95, 0.42);
+  background: rgba(224, 122, 95, 0.09);
+  color: var(--color-highlight);
+}
 .buy-btn {
   border: none;
-  background: var(--color-highlight);
+  background: var(--color-primary);
   color: #fff;
   border-radius: 999px;
   padding: 0.62rem 1.45rem;
@@ -1079,7 +1282,22 @@ onBeforeUnmount(() => {
 }
 .buy-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(224, 122, 95, 0.38);
+  box-shadow: 0 6px 20px rgba(77, 107, 62, 0.28);
+}
+.buy-btn.tone-preorder { background: #b87b42; }
+.buy-btn.tone-crowdfund { background: var(--color-highlight); }
+.buy-btn.tone-inquiry { background: var(--color-text-secondary); }
+
+.pill:focus-visible,
+.tag:focus-visible,
+.favorite-toggle:focus-visible,
+.clear-btn:focus-visible,
+.empty-reset:focus-visible,
+.ghost-btn:focus-visible,
+.buy-btn:focus-visible,
+.modal-close:focus-visible {
+  outline: 3px solid rgba(107, 140, 92, 0.26);
+  outline-offset: 2px;
 }
 
 .modal-fade-enter-active,
@@ -1091,9 +1309,6 @@ onBeforeUnmount(() => {
   .mod-hero,
   .modal-layout {
     grid-template-columns: 1fr;
-  }
-  .hero-panel {
-    order: -1;
   }
   .goods-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1114,12 +1329,13 @@ onBeforeUnmount(() => {
   .toolbar-top {
     grid-template-columns: 1fr;
   }
-  .hero-metrics {
-    grid-template-columns: 1fr;
-  }
+  .hero-metrics { gap: 0.5rem; }
   .metric {
-    min-height: 62px;
+    min-height: 70px;
+    padding: 0.6rem 0.3rem;
   }
+  .metric strong { font-size: 1.35rem; }
+  .metric span { font-size: 0.7rem; }
   .goods-kv,
   .modal-head,
   .modal-foot {
