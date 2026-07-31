@@ -29,8 +29,7 @@ for (const village of manifest.villages) {
   if (existsSync(asset)) {
     village.status = 'completed'
     village.error = ''
-    // 项目内生成封面只允许通过带像素水印的导入脚本落盘。
-    village.watermarkEmbeddedAt ||= new Date().toISOString()
+    delete village.watermarkEmbeddedAt
   } else if (village.status === 'completed') {
     village.status = 'pending'
   }
@@ -42,6 +41,13 @@ manifest.summary.completed = completed
 manifest.summary.failed = failed
 manifest.summary.pending = manifest.villages.length - completed - failed
 manifest.updatedAt = new Date().toISOString()
+manifest.watermarkPolicy = {
+  text: 'AI 生成',
+  placement: 'ui-overlay',
+  embeddedInPixels: false,
+  component: 'AiCoverBadge',
+}
+manifest.legacyAiCovers = (manifest.legacyAiCovers || []).map(({ watermarkEmbeddedAt, ...cover }) => cover)
 
 writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n', 'utf8')
 console.log(JSON.stringify(manifest.summary, null, 2))

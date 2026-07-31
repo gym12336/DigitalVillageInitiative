@@ -84,7 +84,6 @@ const records = missing.map((village) => {
     output: `/images/villages/${village.id}_cover.webp`,
     status: old?.status || 'pending',
     error: old?.error || '',
-    ...(old?.watermarkEmbeddedAt ? { watermarkEmbeddedAt: old.watermarkEmbeddedAt } : {}),
   }
 })
 
@@ -102,10 +101,11 @@ const manifest = {
     failed,
   },
   stylePolicy: '内容驱动、统一纪实风格、禁止新增真实照片、网页通过 coverSource=ai 显示来源角标',
-  watermarkPolicy: previous?.watermarkPolicy || {
+  watermarkPolicy: {
     text: 'AI 生成',
-    placement: 'bottom-right',
-    embeddedInPixels: true,
+    placement: 'ui-overlay',
+    embeddedInPixels: false,
+    component: 'AiCoverBadge',
   },
   legacyAiCovers: previous?.legacyAiCovers || [],
   villages: records,

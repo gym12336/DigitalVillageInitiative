@@ -3,9 +3,6 @@ import sys
 
 from PIL import Image, ImageOps
 
-from village_cover_watermark import add_ai_watermark
-
-
 def main() -> None:
     if len(sys.argv) != 7:
         raise SystemExit(
@@ -33,7 +30,6 @@ def main() -> None:
                 continue
             panel = image.crop(box)
             panel = ImageOps.fit(panel, (1536, 1024), method=Image.Resampling.LANCZOS)
-            panel = add_ai_watermark(panel)
             target.parent.mkdir(parents=True, exist_ok=True)
             panel.save(target, "WEBP", quality=84, method=6)
             print(f"CREATED {target} {target.stat().st_size} bytes")

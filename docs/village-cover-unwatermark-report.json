@@ -1,0 +1,1367 @@
+{
+  "restored": 170,
+  "failed": 0,
+  "method": "original ImageGen source reconstruction",
+  "matches": [
+    {
+      "id": "hubei-152",
+      "output": "/images/villages/hubei-152_cover.webp",
+      "source": "exec-3012f786-8f6a-4277-a79c-38e9d8f040fb.png",
+      "cropMode": "full",
+      "matchMae": 0.4653,
+      "confidenceGap": 38.0292
+    },
+    {
+      "id": "hubei-081",
+      "output": "/images/villages/hubei-081_cover.webp",
+      "source": "exec-b7cb0941-1093-4561-a365-b48b8b37afff.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3565,
+      "confidenceGap": 41.9725
+    },
+    {
+      "id": "hubei-091",
+      "output": "/images/villages/hubei-091_cover.webp",
+      "source": "exec-d56a03b1-ad43-47cf-84d9-114c604feb62.png",
+      "cropMode": "full",
+      "matchMae": 0.5051,
+      "confidenceGap": 37.3427
+    },
+    {
+      "id": "hubei-125",
+      "output": "/images/villages/hubei-125_cover.webp",
+      "source": "exec-ca25b411-6c9b-463d-92a2-0be2c65a4356.png",
+      "cropMode": "full",
+      "matchMae": 0.5064,
+      "confidenceGap": 34.8463
+    },
+    {
+      "id": "shangfeng",
+      "output": "/images/villages/shangfeng_cover.webp",
+      "source": "exec-dccf0f79-941a-4815-a15d-43f6f81efd15.png",
+      "cropMode": "full",
+      "matchMae": 0.4867,
+      "confidenceGap": 43.052
+    },
+    {
+      "id": "hubei-030",
+      "output": "/images/villages/hubei-030_cover.webp",
+      "source": "exec-b8c55893-9fbc-4599-b6e1-33a1d839085f.png",
+      "cropMode": "full",
+      "matchMae": 0.5176,
+      "confidenceGap": 34.85
+    },
+    {
+      "id": "hubei-133",
+      "output": "/images/villages/hubei-133_cover.webp",
+      "source": "exec-53fe46d0-5bf6-4a97-9da2-75e65e362ba4.png",
+      "cropMode": "full",
+      "matchMae": 0.4951,
+      "confidenceGap": 33.2629
+    },
+    {
+      "id": "hubei-032",
+      "output": "/images/villages/hubei-032_cover.webp",
+      "source": "exec-72c5e4b5-e94f-4699-983b-0344cbeb977e.png",
+      "cropMode": "full",
+      "matchMae": 0.5043,
+      "confidenceGap": 34.863
+    },
+    {
+      "id": "hubei-198",
+      "output": "/images/villages/hubei-198_cover.webp",
+      "source": "exec-fcacf53d-012b-4639-8bb4-c7859dfa7758.png",
+      "cropMode": "full",
+      "matchMae": 0.522,
+      "confidenceGap": 34.0201
+    },
+    {
+      "id": "hubei-093",
+      "output": "/images/villages/hubei-093_cover.webp",
+      "source": "exec-233186b8-d115-4f5e-9030-eaafc1f08111.png",
+      "cropMode": "full",
+      "matchMae": 0.4756,
+      "confidenceGap": 32.7927
+    },
+    {
+      "id": "erguanzhai",
+      "output": "/images/villages/erguanzhai_cover.webp",
+      "source": "exec-b2186c15-78cf-4a74-8200-8314db0ef050.png",
+      "cropMode": "full",
+      "matchMae": 0.4965,
+      "confidenceGap": 32.7774
+    },
+    {
+      "id": "hubei-026",
+      "output": "/images/villages/hubei-026_cover.webp",
+      "source": "exec-21c02ad5-a965-474f-8f38-591a8f50b6a3.png",
+      "cropMode": "full",
+      "matchMae": 0.4689,
+      "confidenceGap": 36.351
+    },
+    {
+      "id": "hubei-204",
+      "output": "/images/villages/hubei-204_cover.webp",
+      "source": "exec-ca45c072-b3d3-4107-aaac-43bb7006c735.png",
+      "cropMode": "full",
+      "matchMae": 0.4623,
+      "confidenceGap": 47.2632
+    },
+    {
+      "id": "hubei-078",
+      "output": "/images/villages/hubei-078_cover.webp",
+      "source": "exec-7e54e56f-492e-44e1-b28f-55267e755e96.png",
+      "cropMode": "full",
+      "matchMae": 0.5178,
+      "confidenceGap": 37.2099
+    },
+    {
+      "id": "wujiahe",
+      "output": "/images/villages/wujiahe_cover.webp",
+      "source": "exec-39e2dd49-a321-4535-9cb5-852e89ab0690.png",
+      "cropMode": "full",
+      "matchMae": 0.4952,
+      "confidenceGap": 28.9237
+    },
+    {
+      "id": "hubei-019",
+      "output": "/images/villages/hubei-019_cover.webp",
+      "source": "exec-114b6dcc-578b-47bd-8069-5190afcacfc1.png",
+      "cropMode": "full",
+      "matchMae": 0.4633,
+      "confidenceGap": 29.7815
+    },
+    {
+      "id": "chuandianshang",
+      "output": "/images/villages/chuandianshang_cover.webp",
+      "source": "exec-aee01746-7765-446a-b157-ba8deea473c5.png",
+      "cropMode": "full",
+      "matchMae": 0.5536,
+      "confidenceGap": 27.9146
+    },
+    {
+      "id": "bayi",
+      "output": "/images/villages/bayi_cover.webp",
+      "source": "exec-f4fd327f-1b17-45f4-9b7c-c9d6daa13ac0.png",
+      "cropMode": "full",
+      "matchMae": 0.4587,
+      "confidenceGap": 45.4113
+    },
+    {
+      "id": "baliren",
+      "output": "/images/villages/baliren_cover.webp",
+      "source": "exec-88be7aeb-b95b-4989-8348-beb8312a8995.png",
+      "cropMode": "full",
+      "matchMae": 0.502,
+      "confidenceGap": 35.2363
+    },
+    {
+      "id": "hubei-195",
+      "output": "/images/villages/hubei-195_cover.webp",
+      "source": "exec-91561d84-7298-4f7d-9618-1e28186ccbf9.png",
+      "cropMode": "full",
+      "matchMae": 0.4775,
+      "confidenceGap": 44.7982
+    },
+    {
+      "id": "hubei-063",
+      "output": "/images/villages/hubei-063_cover.webp",
+      "source": "exec-8b83bb9c-3a52-4a77-a452-de2d3d748596.png",
+      "cropMode": "full",
+      "matchMae": 0.4781,
+      "confidenceGap": 30.0958
+    },
+    {
+      "id": "hubei-207",
+      "output": "/images/villages/hubei-207_cover.webp",
+      "source": "exec-c5fb4fec-d32a-46ae-b0e5-9d6b7c99cf79.png",
+      "cropMode": "full",
+      "matchMae": 0.4955,
+      "confidenceGap": 33.0408
+    },
+    {
+      "id": "hubei-037",
+      "output": "/images/villages/hubei-037_cover.webp",
+      "source": "exec-05217d3c-55fe-4cb3-9207-1281d5f5997e.png",
+      "cropMode": "full",
+      "matchMae": 0.4773,
+      "confidenceGap": 36.5063
+    },
+    {
+      "id": "nanshancun",
+      "output": "/images/villages/nanshancun_cover.webp",
+      "source": "exec-159113f4-e004-498a-959e-82ca360badd8.png",
+      "cropMode": "full",
+      "matchMae": 0.478,
+      "confidenceGap": 40.7027
+    },
+    {
+      "id": "nanzhuang",
+      "output": "/images/villages/nanzhuang_cover.webp",
+      "source": "exec-fc9d2f5b-0a97-4ac5-bddf-bf006073fb8c.png",
+      "cropMode": "full",
+      "matchMae": 0.5096,
+      "confidenceGap": 36.6779
+    },
+    {
+      "id": "hubei-157",
+      "output": "/images/villages/hubei-157_cover.webp",
+      "source": "exec-137e5283-a35c-4516-8302-1e071d962604.png",
+      "cropMode": "full",
+      "matchMae": 0.3474,
+      "confidenceGap": 36.2648
+    },
+    {
+      "id": "nanbian",
+      "output": "/images/villages/nanbian_cover.webp",
+      "source": "exec-2b36ab76-ae5f-4d48-8130-d52bd0c45c73.png",
+      "cropMode": "full",
+      "matchMae": 0.3465,
+      "confidenceGap": 38.0251
+    },
+    {
+      "id": "hubei-077",
+      "output": "/images/villages/hubei-077_cover.webp",
+      "source": "exec-2423762b-14dd-4f30-b851-a37ec2caf2e7.png",
+      "cropMode": "full",
+      "matchMae": 0.3382,
+      "confidenceGap": 28.037
+    },
+    {
+      "id": "xiejiaping",
+      "output": "/images/villages/xiejiaping_cover.webp",
+      "source": "exec-9d0dfa6a-9c56-4063-b299-a705812d349a.png",
+      "cropMode": "full",
+      "matchMae": 0.3193,
+      "confidenceGap": 27.4166
+    },
+    {
+      "id": "hubei-122",
+      "output": "/images/villages/hubei-122_cover.webp",
+      "source": "exec-d210ae9a-28cd-4c8f-b5fb-0bda60a0dd79.png",
+      "cropMode": "full",
+      "matchMae": 0.3213,
+      "confidenceGap": 21.4597
+    },
+    {
+      "id": "hubei-143",
+      "output": "/images/villages/hubei-143_cover.webp",
+      "source": "exec-ba7b756f-a3a3-4958-811e-5ba7570e4d2a.png",
+      "cropMode": "full",
+      "matchMae": 0.3547,
+      "confidenceGap": 41.3086
+    },
+    {
+      "id": "hubei-139",
+      "output": "/images/villages/hubei-139_cover.webp",
+      "source": "exec-0bb3cf26-6d4d-41a9-8f61-eb8963c6a586.png",
+      "cropMode": "full",
+      "matchMae": 0.352,
+      "confidenceGap": 37.8567
+    },
+    {
+      "id": "hubei-131",
+      "output": "/images/villages/hubei-131_cover.webp",
+      "source": "exec-f3396aca-1f50-4eb7-8f0b-a795d0174387.png",
+      "cropMode": "full",
+      "matchMae": 0.3465,
+      "confidenceGap": 30.2753
+    },
+    {
+      "id": "wujiashan",
+      "output": "/images/villages/wujiashan_cover.webp",
+      "source": "exec-f395e3f3-c9dc-4119-98ed-3e727f7bf679.png",
+      "cropMode": "full",
+      "matchMae": 0.3676,
+      "confidenceGap": 25.1094
+    },
+    {
+      "id": "hubei-168",
+      "output": "/images/villages/hubei-168_cover.webp",
+      "source": "exec-77a474f9-1876-43d1-94b9-e76e8a9a1aba.png",
+      "cropMode": "full",
+      "matchMae": 0.3911,
+      "confidenceGap": 39.7919
+    },
+    {
+      "id": "hubei-013",
+      "output": "/images/villages/hubei-013_cover.webp",
+      "source": "exec-ec5dcc73-7e0d-4f5c-ae21-40529297477c.png",
+      "cropMode": "full",
+      "matchMae": 0.3416,
+      "confidenceGap": 38.1033
+    },
+    {
+      "id": "hubei-208",
+      "output": "/images/villages/hubei-208_cover.webp",
+      "source": "exec-139f3219-353d-4aea-be1f-d609f6402eb7.png",
+      "cropMode": "full",
+      "matchMae": 0.3122,
+      "confidenceGap": 37.5648
+    },
+    {
+      "id": "hubei-101",
+      "output": "/images/villages/hubei-101_cover.webp",
+      "source": "exec-7a4d803c-2df6-4f26-8fd7-de5fd9407434.png",
+      "cropMode": "full",
+      "matchMae": 0.3414,
+      "confidenceGap": 46.1825
+    },
+    {
+      "id": "zhoulazui",
+      "output": "/images/villages/zhoulazui_cover.webp",
+      "source": "exec-7376e3e9-79b8-49e6-a9d4-70db5e5bd211.png",
+      "cropMode": "full",
+      "matchMae": 0.3387,
+      "confidenceGap": 40.1084
+    },
+    {
+      "id": "tangyasi",
+      "output": "/images/villages/tangyasi_cover.webp",
+      "source": "exec-82655854-51a3-4135-9b28-f5a04c9491ef.png",
+      "cropMode": "full",
+      "matchMae": 0.3417,
+      "confidenceGap": 25.2494
+    },
+    {
+      "id": "hubei-039",
+      "output": "/images/villages/hubei-039_cover.webp",
+      "source": "exec-331c96e6-c333-4242-ad9f-808d4cb48d6d.png",
+      "cropMode": "full",
+      "matchMae": 0.3341,
+      "confidenceGap": 36.8937
+    },
+    {
+      "id": "hubei-113",
+      "output": "/images/villages/hubei-113_cover.webp",
+      "source": "exec-4e28b454-5e3d-4a6f-a5da-a772501d9326.png",
+      "cropMode": "full",
+      "matchMae": 0.3346,
+      "confidenceGap": 27.7296
+    },
+    {
+      "id": "tumiao",
+      "output": "/images/villages/tumiao_cover.webp",
+      "source": "exec-ce3b11cb-512a-4f66-b501-0295331b70bc.png",
+      "cropMode": "full",
+      "matchMae": 0.3576,
+      "confidenceGap": 26.1997
+    },
+    {
+      "id": "hubei-048",
+      "output": "/images/villages/hubei-048_cover.webp",
+      "source": "exec-8f343d09-f2d0-49bb-96e1-77941f6b4b8d.png",
+      "cropMode": "full",
+      "matchMae": 0.3512,
+      "confidenceGap": 41.6504
+    },
+    {
+      "id": "hubei-200",
+      "output": "/images/villages/hubei-200_cover.webp",
+      "source": "exec-4b850e61-288f-41bd-aaf9-ea433152de7a.png",
+      "cropMode": "full",
+      "matchMae": 0.3291,
+      "confidenceGap": 31.8379
+    },
+    {
+      "id": "hubei-203",
+      "output": "/images/villages/hubei-203_cover.webp",
+      "source": "exec-b7cb0941-1093-4561-a365-b48b8b37afff.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3744,
+      "confidenceGap": 28.3032
+    },
+    {
+      "id": "hubei-110",
+      "output": "/images/villages/hubei-110_cover.webp",
+      "source": "exec-3f4ad4c9-667c-44a3-8032-514c64906605.png",
+      "cropMode": "full",
+      "matchMae": 0.3187,
+      "confidenceGap": 38.9212
+    },
+    {
+      "id": "hubei-052",
+      "output": "/images/villages/hubei-052_cover.webp",
+      "source": "exec-d03ddfec-7705-4789-b20a-07d74150898d.png",
+      "cropMode": "full",
+      "matchMae": 0.3524,
+      "confidenceGap": 30.9058
+    },
+    {
+      "id": "hubei-106",
+      "output": "/images/villages/hubei-106_cover.webp",
+      "source": "exec-1e0d7b04-6e43-4524-a2b5-73a62c06bf1f.png",
+      "cropMode": "full",
+      "matchMae": 0.3371,
+      "confidenceGap": 30.1539
+    },
+    {
+      "id": "hubei-196",
+      "output": "/images/villages/hubei-196_cover.webp",
+      "source": "exec-14bac86c-36ab-44bb-ab63-ee8465c3bb69.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.346,
+      "confidenceGap": 36.7787
+    },
+    {
+      "id": "hubei-206",
+      "output": "/images/villages/hubei-206_cover.webp",
+      "source": "exec-16183219-bc47-4bbc-8315-7212e6a41b0c.png",
+      "cropMode": "grid_tl",
+      "matchMae": 0.3418,
+      "confidenceGap": 40.3174
+    },
+    {
+      "id": "hubei-149",
+      "output": "/images/villages/hubei-149_cover.webp",
+      "source": "exec-16183219-bc47-4bbc-8315-7212e6a41b0c.png",
+      "cropMode": "grid_tr",
+      "matchMae": 0.353,
+      "confidenceGap": 28.2578
+    },
+    {
+      "id": "hubei-170",
+      "output": "/images/villages/hubei-170_cover.webp",
+      "source": "exec-16183219-bc47-4bbc-8315-7212e6a41b0c.png",
+      "cropMode": "grid_bl",
+      "matchMae": 0.3539,
+      "confidenceGap": 26.7941
+    },
+    {
+      "id": "daluping",
+      "output": "/images/villages/daluping_cover.webp",
+      "source": "exec-16183219-bc47-4bbc-8315-7212e6a41b0c.png",
+      "cropMode": "grid_br",
+      "matchMae": 0.3549,
+      "confidenceGap": 27.1895
+    },
+    {
+      "id": "hubei-099",
+      "output": "/images/villages/hubei-099_cover.webp",
+      "source": "exec-14bac86c-36ab-44bb-ab63-ee8465c3bb69.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3702,
+      "confidenceGap": 36.2552
+    },
+    {
+      "id": "taihejie",
+      "output": "/images/villages/taihejie_cover.webp",
+      "source": "exec-f75ed149-2914-415a-b1c7-8b16f2d7ccc8.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.377,
+      "confidenceGap": 31.6296
+    },
+    {
+      "id": "hubei-160",
+      "output": "/images/villages/hubei-160_cover.webp",
+      "source": "exec-f75ed149-2914-415a-b1c7-8b16f2d7ccc8.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3457,
+      "confidenceGap": 26.3468
+    },
+    {
+      "id": "hubei-127",
+      "output": "/images/villages/hubei-127_cover.webp",
+      "source": "exec-aba6d3fa-e1e8-49a7-ac4b-2c970d791819.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3466,
+      "confidenceGap": 32.754
+    },
+    {
+      "id": "hubei-182",
+      "output": "/images/villages/hubei-182_cover.webp",
+      "source": "exec-aba6d3fa-e1e8-49a7-ac4b-2c970d791819.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3583,
+      "confidenceGap": 32.3824
+    },
+    {
+      "id": "hubei-199",
+      "output": "/images/villages/hubei-199_cover.webp",
+      "source": "exec-1bf576cd-748b-489b-b3e0-340f70660e13.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3769,
+      "confidenceGap": 51.9721
+    },
+    {
+      "id": "baoshicun",
+      "output": "/images/villages/baoshicun_cover.webp",
+      "source": "exec-1bf576cd-748b-489b-b3e0-340f70660e13.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3585,
+      "confidenceGap": 40.3411
+    },
+    {
+      "id": "hubei-067",
+      "output": "/images/villages/hubei-067_cover.webp",
+      "source": "exec-608b302d-70fe-48aa-86d1-3f5336c28d28.png",
+      "cropMode": "full",
+      "matchMae": 0.333,
+      "confidenceGap": 34.9026
+    },
+    {
+      "id": "kedian",
+      "output": "/images/villages/kedian_cover.webp",
+      "source": "exec-22a3cded-f35a-46a0-a14f-6146c2b34e5c.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3587,
+      "confidenceGap": 34.8843
+    },
+    {
+      "id": "hubei-124",
+      "output": "/images/villages/hubei-124_cover.webp",
+      "source": "exec-05a11eb0-35f9-479a-8ed9-3410e7098b6a.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3329,
+      "confidenceGap": 37.5041
+    },
+    {
+      "id": "hubei-165",
+      "output": "/images/villages/hubei-165_cover.webp",
+      "source": "exec-05a11eb0-35f9-479a-8ed9-3410e7098b6a.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3745,
+      "confidenceGap": 28.2306
+    },
+    {
+      "id": "xiaohe",
+      "output": "/images/villages/xiaohe_cover.webp",
+      "source": "exec-cb285834-67a6-4eae-a77b-52777ab00210.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3959,
+      "confidenceGap": 48.8928
+    },
+    {
+      "id": "hubei-053",
+      "output": "/images/villages/hubei-053_cover.webp",
+      "source": "exec-cb285834-67a6-4eae-a77b-52777ab00210.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3711,
+      "confidenceGap": 40.7948
+    },
+    {
+      "id": "hubei-117",
+      "output": "/images/villages/hubei-117_cover.webp",
+      "source": "exec-61a4c8a9-f612-4e4e-863c-6fcc90ef6dde.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3533,
+      "confidenceGap": 25.9866
+    },
+    {
+      "id": "tunbao",
+      "output": "/images/villages/tunbao_cover.webp",
+      "source": "exec-61a4c8a9-f612-4e4e-863c-6fcc90ef6dde.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3542,
+      "confidenceGap": 29.637
+    },
+    {
+      "id": "xiakou",
+      "output": "/images/villages/xiakou_cover.webp",
+      "source": "exec-5dbe42a3-13d2-4c73-a152-aea766ec3352.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3802,
+      "confidenceGap": 31.7423
+    },
+    {
+      "id": "hubei-142",
+      "output": "/images/villages/hubei-142_cover.webp",
+      "source": "exec-5dbe42a3-13d2-4c73-a152-aea766ec3352.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3436,
+      "confidenceGap": 39.9583
+    },
+    {
+      "id": "hubei-036",
+      "output": "/images/villages/hubei-036_cover.webp",
+      "source": "exec-344e1839-3472-4306-8dbd-ca1a7ef39618.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3516,
+      "confidenceGap": 29.4707
+    },
+    {
+      "id": "hubei-120",
+      "output": "/images/villages/hubei-120_cover.webp",
+      "source": "exec-344e1839-3472-4306-8dbd-ca1a7ef39618.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3709,
+      "confidenceGap": 37.1429
+    },
+    {
+      "id": "hubei-083",
+      "output": "/images/villages/hubei-083_cover.webp",
+      "source": "exec-2c75cfa2-7295-4936-a987-031b1b646e5a.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3642,
+      "confidenceGap": 41.5579
+    },
+    {
+      "id": "zhongbao",
+      "output": "/images/villages/zhongbao_cover.webp",
+      "source": "exec-2c75cfa2-7295-4936-a987-031b1b646e5a.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3458,
+      "confidenceGap": 34.873
+    },
+    {
+      "id": "hubei-082",
+      "output": "/images/villages/hubei-082_cover.webp",
+      "source": "exec-e581d5e8-6cff-4860-92b5-209cc85ee52e.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.358,
+      "confidenceGap": 34.9484
+    },
+    {
+      "id": "xinxiang",
+      "output": "/images/villages/xinxiang_cover.webp",
+      "source": "exec-e581d5e8-6cff-4860-92b5-209cc85ee52e.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3557,
+      "confidenceGap": 34.6385
+    },
+    {
+      "id": "hubei-173",
+      "output": "/images/villages/hubei-173_cover.webp",
+      "source": "exec-f1a1a69b-d33b-4682-810a-c078e6528f46.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3501,
+      "confidenceGap": 29.9937
+    },
+    {
+      "id": "lijiahe",
+      "output": "/images/villages/lijiahe_cover.webp",
+      "source": "exec-f1a1a69b-d33b-4682-810a-c078e6528f46.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3525,
+      "confidenceGap": 35.4305
+    },
+    {
+      "id": "hubei-046",
+      "output": "/images/villages/hubei-046_cover.webp",
+      "source": "exec-56a7a549-5e2a-49d3-a680-8a8833188dbc.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3399,
+      "confidenceGap": 35.9453
+    },
+    {
+      "id": "hubei-051",
+      "output": "/images/villages/hubei-051_cover.webp",
+      "source": "exec-56a7a549-5e2a-49d3-a680-8a8833188dbc.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3597,
+      "confidenceGap": 36.3364
+    },
+    {
+      "id": "hubei-066",
+      "output": "/images/villages/hubei-066_cover.webp",
+      "source": "exec-3e524279-b917-40e5-a212-a175cd2568b0.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3679,
+      "confidenceGap": 39.6961
+    },
+    {
+      "id": "fengxiangpo",
+      "output": "/images/villages/fengxiangpo_cover.webp",
+      "source": "exec-3e524279-b917-40e5-a212-a175cd2568b0.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3613,
+      "confidenceGap": 23.4866
+    },
+    {
+      "id": "hubei-161",
+      "output": "/images/villages/hubei-161_cover.webp",
+      "source": "exec-a16b2532-52c8-411f-9c52-daf4b6ea1a3a.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3653,
+      "confidenceGap": 33.5358
+    },
+    {
+      "id": "hubei-126",
+      "output": "/images/villages/hubei-126_cover.webp",
+      "source": "exec-a16b2532-52c8-411f-9c52-daf4b6ea1a3a.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.392,
+      "confidenceGap": 35.9463
+    },
+    {
+      "id": "hubei-163",
+      "output": "/images/villages/hubei-163_cover.webp",
+      "source": "exec-936fd0fd-f974-45e5-93f6-c083ca5f3bd6.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3387,
+      "confidenceGap": 22.813
+    },
+    {
+      "id": "taoyuan",
+      "output": "/images/villages/taoyuan_cover.webp",
+      "source": "exec-936fd0fd-f974-45e5-93f6-c083ca5f3bd6.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3563,
+      "confidenceGap": 26.3239
+    },
+    {
+      "id": "hubei-169",
+      "output": "/images/villages/hubei-169_cover.webp",
+      "source": "exec-dd198ff3-13b6-4c42-9605-7eda5170a460.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.36,
+      "confidenceGap": 27.2028
+    },
+    {
+      "id": "hubei-105",
+      "output": "/images/villages/hubei-105_cover.webp",
+      "source": "exec-dd198ff3-13b6-4c42-9605-7eda5170a460.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3614,
+      "confidenceGap": 29.832
+    },
+    {
+      "id": "hubei-089",
+      "output": "/images/villages/hubei-089_cover.webp",
+      "source": "exec-9fd3be17-9eaf-4b19-b255-d77176198644.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3199,
+      "confidenceGap": 23.8147
+    },
+    {
+      "id": "yingtaogou",
+      "output": "/images/villages/yingtaogou_cover.webp",
+      "source": "exec-9fd3be17-9eaf-4b19-b255-d77176198644.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.356,
+      "confidenceGap": 28.22
+    },
+    {
+      "id": "hubei-129",
+      "output": "/images/villages/hubei-129_cover.webp",
+      "source": "exec-b6c4cf1d-0612-4337-a978-fdca7ffea57b.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3581,
+      "confidenceGap": 35.6504
+    },
+    {
+      "id": "shuijing",
+      "output": "/images/villages/shuijing_cover.webp",
+      "source": "exec-b6c4cf1d-0612-4337-a978-fdca7ffea57b.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3839,
+      "confidenceGap": 26.7403
+    },
+    {
+      "id": "hubei-111",
+      "output": "/images/villages/hubei-111_cover.webp",
+      "source": "exec-6b12bfba-5b15-45a0-92d1-5e90be546771.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.366,
+      "confidenceGap": 25.9269
+    },
+    {
+      "id": "shuimeiping",
+      "output": "/images/villages/shuimeiping_cover.webp",
+      "source": "exec-6b12bfba-5b15-45a0-92d1-5e90be546771.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3518,
+      "confidenceGap": 37.8627
+    },
+    {
+      "id": "hubei-044",
+      "output": "/images/villages/hubei-044_cover.webp",
+      "source": "exec-9d8bffcd-01e6-4b9d-86f5-f4695a5a6da6.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3364,
+      "confidenceGap": 27.7346
+    },
+    {
+      "id": "hubei-056",
+      "output": "/images/villages/hubei-056_cover.webp",
+      "source": "exec-9d8bffcd-01e6-4b9d-86f5-f4695a5a6da6.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3587,
+      "confidenceGap": 36.9265
+    },
+    {
+      "id": "hubei-104",
+      "output": "/images/villages/hubei-104_cover.webp",
+      "source": "exec-8c07f08b-224b-4414-9e2f-c8ded4a8985d.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.333,
+      "confidenceGap": 36.8274
+    },
+    {
+      "id": "hubei-145",
+      "output": "/images/villages/hubei-145_cover.webp",
+      "source": "exec-8c07f08b-224b-4414-9e2f-c8ded4a8985d.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3489,
+      "confidenceGap": 38.9526
+    },
+    {
+      "id": "hubei-115",
+      "output": "/images/villages/hubei-115_cover.webp",
+      "source": "exec-055a6f7c-fe40-4293-9880-45619fdb07c7.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3533,
+      "confidenceGap": 31.2061
+    },
+    {
+      "id": "hubei-029",
+      "output": "/images/villages/hubei-029_cover.webp",
+      "source": "exec-055a6f7c-fe40-4293-9880-45619fdb07c7.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3427,
+      "confidenceGap": 37.5892
+    },
+    {
+      "id": "hubei-118",
+      "output": "/images/villages/hubei-118_cover.webp",
+      "source": "exec-54aa6066-5e37-423e-b831-2b96cd8f017c.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3777,
+      "confidenceGap": 36.1939
+    },
+    {
+      "id": "luoyang",
+      "output": "/images/villages/luoyang_cover.webp",
+      "source": "exec-54aa6066-5e37-423e-b831-2b96cd8f017c.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3479,
+      "confidenceGap": 39.0081
+    },
+    {
+      "id": "hubei-087",
+      "output": "/images/villages/hubei-087_cover.webp",
+      "source": "exec-bb15cf21-7ade-4a9d-9c6b-641876831e14.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3454,
+      "confidenceGap": 39.2538
+    },
+    {
+      "id": "qingtaiping",
+      "output": "/images/villages/qingtaiping_cover.webp",
+      "source": "exec-bb15cf21-7ade-4a9d-9c6b-641876831e14.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3431,
+      "confidenceGap": 33.2428
+    },
+    {
+      "id": "hubei-177",
+      "output": "/images/villages/hubei-177_cover.webp",
+      "source": "exec-62717252-d170-4ff1-b0ca-7458b3668f2d.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.383,
+      "confidenceGap": 29.6953
+    },
+    {
+      "id": "hubei-184",
+      "output": "/images/villages/hubei-184_cover.webp",
+      "source": "exec-62717252-d170-4ff1-b0ca-7458b3668f2d.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3516,
+      "confidenceGap": 25.8655
+    },
+    {
+      "id": "hubei-043",
+      "output": "/images/villages/hubei-043_cover.webp",
+      "source": "exec-61f343d5-b30f-4cd6-921e-69d12dcb0b92.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3369,
+      "confidenceGap": 28.0116
+    },
+    {
+      "id": "hubei-010",
+      "output": "/images/villages/hubei-010_cover.webp",
+      "source": "exec-61f343d5-b30f-4cd6-921e-69d12dcb0b92.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3522,
+      "confidenceGap": 36.8249
+    },
+    {
+      "id": "baiyizhai",
+      "output": "/images/villages/baiyizhai_cover.webp",
+      "source": "exec-51fe7dce-c363-4bc3-8efd-0ff599ca3cab.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.344,
+      "confidenceGap": 33.0974
+    },
+    {
+      "id": "hubei-090",
+      "output": "/images/villages/hubei-090_cover.webp",
+      "source": "exec-51fe7dce-c363-4bc3-8efd-0ff599ca3cab.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3314,
+      "confidenceGap": 22.4889
+    },
+    {
+      "id": "hubei-138",
+      "output": "/images/villages/hubei-138_cover.webp",
+      "source": "exec-6c3934b4-4a6b-45ce-bc44-b7996a9c53fe.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3329,
+      "confidenceGap": 24.6806
+    },
+    {
+      "id": "hubei-065",
+      "output": "/images/villages/hubei-065_cover.webp",
+      "source": "exec-6c3934b4-4a6b-45ce-bc44-b7996a9c53fe.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3377,
+      "confidenceGap": 36.2841
+    },
+    {
+      "id": "hubei-132",
+      "output": "/images/villages/hubei-132_cover.webp",
+      "source": "exec-301d0d11-b5f5-488e-b0d8-3c0d30cd95b4.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3268,
+      "confidenceGap": 34.1896
+    },
+    {
+      "id": "hubei-031",
+      "output": "/images/villages/hubei-031_cover.webp",
+      "source": "exec-301d0d11-b5f5-488e-b0d8-3c0d30cd95b4.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3688,
+      "confidenceGap": 27.6846
+    },
+    {
+      "id": "hubei-045",
+      "output": "/images/villages/hubei-045_cover.webp",
+      "source": "exec-ae5ca365-1ea3-4097-a469-d204bd676a80.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3297,
+      "confidenceGap": 35.0869
+    },
+    {
+      "id": "yantianhe",
+      "output": "/images/villages/yantianhe_cover.webp",
+      "source": "exec-ae5ca365-1ea3-4097-a469-d204bd676a80.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3513,
+      "confidenceGap": 28.7574
+    },
+    {
+      "id": "hubei-103",
+      "output": "/images/villages/hubei-103_cover.webp",
+      "source": "exec-616e6733-83b2-4a16-b694-0a1270b6df2e.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3624,
+      "confidenceGap": 35.2803
+    },
+    {
+      "id": "shimen",
+      "output": "/images/villages/shimen_cover.webp",
+      "source": "exec-616e6733-83b2-4a16-b694-0a1270b6df2e.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.345,
+      "confidenceGap": 31.5331
+    },
+    {
+      "id": "hubei-167",
+      "output": "/images/villages/hubei-167_cover.webp",
+      "source": "exec-115f1d92-1546-4a8e-8a34-6c74e5d34579.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3431,
+      "confidenceGap": 38.081
+    },
+    {
+      "id": "hubei-213",
+      "output": "/images/villages/hubei-213_cover.webp",
+      "source": "exec-115f1d92-1546-4a8e-8a34-6c74e5d34579.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.347,
+      "confidenceGap": 39.1103
+    },
+    {
+      "id": "hubei-086",
+      "output": "/images/villages/hubei-086_cover.webp",
+      "source": "exec-4c316d8b-8793-46ad-9886-18db27735735.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3578,
+      "confidenceGap": 33.5671
+    },
+    {
+      "id": "hongsha",
+      "output": "/images/villages/hongsha_cover.webp",
+      "source": "exec-4c316d8b-8793-46ad-9886-18db27735735.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3383,
+      "confidenceGap": 36.0634
+    },
+    {
+      "id": "hubei-076",
+      "output": "/images/villages/hubei-076_cover.webp",
+      "source": "exec-05e20ea3-def8-4b27-b005-86b122675179.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3362,
+      "confidenceGap": 24.7555
+    },
+    {
+      "id": "lvshui",
+      "output": "/images/villages/lvshui_cover.webp",
+      "source": "exec-05e20ea3-def8-4b27-b005-86b122675179.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.384,
+      "confidenceGap": 36.2506
+    },
+    {
+      "id": "zhaijialing",
+      "output": "/images/villages/zhaijialing_cover.webp",
+      "source": "exec-6f0652d6-e414-4b99-a996-2cee9c70c050.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3398,
+      "confidenceGap": 40.7
+    },
+    {
+      "id": "hubei-017",
+      "output": "/images/villages/hubei-017_cover.webp",
+      "source": "exec-6f0652d6-e414-4b99-a996-2cee9c70c050.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3403,
+      "confidenceGap": 32.4468
+    },
+    {
+      "id": "lianhe",
+      "output": "/images/villages/lianhe_cover.webp",
+      "source": "exec-87d1ded3-c44d-496a-8b6e-d32e4bca537e.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.341,
+      "confidenceGap": 26.1542
+    },
+    {
+      "id": "hubei-191",
+      "output": "/images/villages/hubei-191_cover.webp",
+      "source": "exec-87d1ded3-c44d-496a-8b6e-d32e4bca537e.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3641,
+      "confidenceGap": 36.5761
+    },
+    {
+      "id": "hubei-141",
+      "output": "/images/villages/hubei-141_cover.webp",
+      "source": "exec-d0bb4afd-35b5-42b0-9a31-a9ecaaeabb82.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3337,
+      "confidenceGap": 35.1108
+    },
+    {
+      "id": "hubei-135",
+      "output": "/images/villages/hubei-135_cover.webp",
+      "source": "exec-d0bb4afd-35b5-42b0-9a31-a9ecaaeabb82.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3402,
+      "confidenceGap": 31.1683
+    },
+    {
+      "id": "mochou",
+      "output": "/images/villages/mochou_cover.webp",
+      "source": "exec-55de8991-b299-4ca2-a2ac-7552462c122a.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3817,
+      "confidenceGap": 35.3688
+    },
+    {
+      "id": "yingshang",
+      "output": "/images/villages/yingshang_cover.webp",
+      "source": "exec-55de8991-b299-4ca2-a2ac-7552462c122a.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3466,
+      "confidenceGap": 27.3297
+    },
+    {
+      "id": "pantaohu",
+      "output": "/images/villages/pantaohu_cover.webp",
+      "source": "exec-3c21e9f6-5f95-4948-8430-443a5863974e.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3511,
+      "confidenceGap": 33.0215
+    },
+    {
+      "id": "hubei-193",
+      "output": "/images/villages/hubei-193_cover.webp",
+      "source": "exec-3c21e9f6-5f95-4948-8430-443a5863974e.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3611,
+      "confidenceGap": 28.0073
+    },
+    {
+      "id": "hubei-175",
+      "output": "/images/villages/hubei-175_cover.webp",
+      "source": "exec-3e333e55-8465-4ef8-999e-557b1e95b6f5.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3717,
+      "confidenceGap": 37.776
+    },
+    {
+      "id": "zouma",
+      "output": "/images/villages/zouma_cover.webp",
+      "source": "exec-3e333e55-8465-4ef8-999e-557b1e95b6f5.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3757,
+      "confidenceGap": 29.402
+    },
+    {
+      "id": "hubei-202",
+      "output": "/images/villages/hubei-202_cover.webp",
+      "source": "exec-521bfa01-5638-40e3-941f-e794ddaabbc5.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3409,
+      "confidenceGap": 33.6668
+    },
+    {
+      "id": "zhengjiabang",
+      "output": "/images/villages/zhengjiabang_cover.webp",
+      "source": "exec-521bfa01-5638-40e3-941f-e794ddaabbc5.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3523,
+      "confidenceGap": 30.1028
+    },
+    {
+      "id": "hubei-197",
+      "output": "/images/villages/hubei-197_cover.webp",
+      "source": "exec-af72f89a-68b8-4001-97ad-8b85754108b6.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3354,
+      "confidenceGap": 44.8053
+    },
+    {
+      "id": "hubei-071",
+      "output": "/images/villages/hubei-071_cover.webp",
+      "source": "exec-af72f89a-68b8-4001-97ad-8b85754108b6.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3447,
+      "confidenceGap": 35.7239
+    },
+    {
+      "id": "hubei-155",
+      "output": "/images/villages/hubei-155_cover.webp",
+      "source": "exec-b7d116f2-a737-427a-9463-73fa66b2d6a2.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3528,
+      "confidenceGap": 35.5132
+    },
+    {
+      "id": "hubei-020",
+      "output": "/images/villages/hubei-020_cover.webp",
+      "source": "exec-b7d116f2-a737-427a-9463-73fa66b2d6a2.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3527,
+      "confidenceGap": 27.2644
+    },
+    {
+      "id": "jinling",
+      "output": "/images/villages/jinling_cover.webp",
+      "source": "exec-f583e7cf-95ad-49ff-9411-7c6e1e5e8663.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.351,
+      "confidenceGap": 30.3868
+    },
+    {
+      "id": "hubei-098",
+      "output": "/images/villages/hubei-098_cover.webp",
+      "source": "exec-f583e7cf-95ad-49ff-9411-7c6e1e5e8663.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3448,
+      "confidenceGap": 38.9839
+    },
+    {
+      "id": "hubei-209",
+      "output": "/images/villages/hubei-209_cover.webp",
+      "source": "exec-b52cb462-7f0c-4b79-8428-b9fcc77c05c5.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3635,
+      "confidenceGap": 29.4605
+    },
+    {
+      "id": "tielu",
+      "output": "/images/villages/tielu_cover.webp",
+      "source": "exec-b52cb462-7f0c-4b79-8428-b9fcc77c05c5.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3611,
+      "confidenceGap": 28.4772
+    },
+    {
+      "id": "hubei-079",
+      "output": "/images/villages/hubei-079_cover.webp",
+      "source": "exec-7e10f32e-038a-4442-aa01-ecf9763a7c8b.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3378,
+      "confidenceGap": 41.2628
+    },
+    {
+      "id": "hubei-080",
+      "output": "/images/villages/hubei-080_cover.webp",
+      "source": "exec-7e10f32e-038a-4442-aa01-ecf9763a7c8b.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3482,
+      "confidenceGap": 32.777
+    },
+    {
+      "id": "hubei-140",
+      "output": "/images/villages/hubei-140_cover.webp",
+      "source": "exec-29a5a432-3e06-4ff0-a653-27ecd2cbd244.png",
+      "cropMode": "full",
+      "matchMae": 0.3328,
+      "confidenceGap": 31.6919
+    },
+    {
+      "id": "hubei-102",
+      "output": "/images/villages/hubei-102_cover.webp",
+      "source": "exec-77e8f2c0-7463-4c03-8d69-79e8759e5a90.png",
+      "cropMode": "full",
+      "matchMae": 0.3577,
+      "confidenceGap": 36.6651
+    },
+    {
+      "id": "hubei-057",
+      "output": "/images/villages/hubei-057_cover.webp",
+      "source": "exec-3e7201dc-ebd7-4a08-9aa6-0c054981eea6.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3313,
+      "confidenceGap": 29.9347
+    },
+    {
+      "id": "hubei-212",
+      "output": "/images/villages/hubei-212_cover.webp",
+      "source": "exec-3e7201dc-ebd7-4a08-9aa6-0c054981eea6.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3383,
+      "confidenceGap": 29.7537
+    },
+    {
+      "id": "hubei-146",
+      "output": "/images/villages/hubei-146_cover.webp",
+      "source": "exec-ce98aafe-4d69-443d-8c81-defd913913d3.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.338,
+      "confidenceGap": 39.2898
+    },
+    {
+      "id": "hubei-040",
+      "output": "/images/villages/hubei-040_cover.webp",
+      "source": "exec-ce98aafe-4d69-443d-8c81-defd913913d3.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3465,
+      "confidenceGap": 37.1369
+    },
+    {
+      "id": "wuyunshan",
+      "output": "/images/villages/wuyunshan_cover.webp",
+      "source": "exec-9e26046a-7f86-46e8-9ada-a14205ec34bf.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3482,
+      "confidenceGap": 30.3961
+    },
+    {
+      "id": "hubei-180",
+      "output": "/images/villages/hubei-180_cover.webp",
+      "source": "exec-9e26046a-7f86-46e8-9ada-a14205ec34bf.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3456,
+      "confidenceGap": 32.7182
+    },
+    {
+      "id": "hubei-061",
+      "output": "/images/villages/hubei-061_cover.webp",
+      "source": "exec-2ac0a781-e465-4408-8bf0-bb89496c7613.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.35,
+      "confidenceGap": 34.8882
+    },
+    {
+      "id": "xiangshan",
+      "output": "/images/villages/xiangshan_cover.webp",
+      "source": "exec-2ac0a781-e465-4408-8bf0-bb89496c7613.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3655,
+      "confidenceGap": 29.3951
+    },
+    {
+      "id": "malinkou",
+      "output": "/images/villages/malinkou_cover.webp",
+      "source": "exec-eb62a4cc-cd05-47b7-8910-41c1784e2eef.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3395,
+      "confidenceGap": 32.5076
+    },
+    {
+      "id": "hubei-108",
+      "output": "/images/villages/hubei-108_cover.webp",
+      "source": "exec-eb62a4cc-cd05-47b7-8910-41c1784e2eef.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3635,
+      "confidenceGap": 41.1827
+    },
+    {
+      "id": "hubei-130",
+      "output": "/images/villages/hubei-130_cover.webp",
+      "source": "exec-b91264e9-7d74-446f-8302-fad294c5da0f.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.34,
+      "confidenceGap": 32.2854
+    },
+    {
+      "id": "hubei-007",
+      "output": "/images/villages/hubei-007_cover.webp",
+      "source": "exec-b91264e9-7d74-446f-8302-fad294c5da0f.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.3294,
+      "confidenceGap": 28.8637
+    },
+    {
+      "id": "hubei-062",
+      "output": "/images/villages/hubei-062_cover.webp",
+      "source": "exec-da9b17fd-190f-4c85-8fa2-0f4c78aa7022.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3408,
+      "confidenceGap": 34.5234
+    },
+    {
+      "id": "huanghualao",
+      "output": "/images/villages/huanghualao_cover.webp",
+      "source": "exec-da9b17fd-190f-4c85-8fa2-0f4c78aa7022.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.4043,
+      "confidenceGap": 38.083
+    },
+    {
+      "id": "hubei-151",
+      "output": "/images/villages/hubei-151_cover.webp",
+      "source": "exec-760e804f-0fea-4f5b-a61a-62ed2965cd83.png",
+      "cropMode": "pair_top",
+      "matchMae": 0.3639,
+      "confidenceGap": 30.9727
+    },
+    {
+      "id": "hubei-176",
+      "output": "/images/villages/hubei-176_cover.webp",
+      "source": "exec-760e804f-0fea-4f5b-a61a-62ed2965cd83.png",
+      "cropMode": "pair_bottom",
+      "matchMae": 0.359,
+      "confidenceGap": 31.6945
+    },
+    {
+      "id": "longgang",
+      "output": "/images/villages/longgang_cover.webp",
+      "source": "exec-51438e33-57f7-4b89-a02c-d82df8da39a6.png",
+      "cropMode": "full",
+      "matchMae": 0.3187,
+      "confidenceGap": 34.3258
+    },
+    {
+      "id": "hubei-154",
+      "output": "/images/villages/hubei-154_cover.webp",
+      "source": "exec-46e82630-8316-4958-a9be-4d783b64b481.png",
+      "cropMode": "full",
+      "matchMae": 0.3374,
+      "confidenceGap": 39.2346
+    },
+    {
+      "id": "hubei-096",
+      "output": "/images/villages/hubei-096_cover.webp",
+      "source": "exec-23682e48-42c3-40c7-aca8-d458a236cc2f.png",
+      "cropMode": "full",
+      "matchMae": 0.3312,
+      "confidenceGap": 34.6492
+    }
+  ]
+}
