@@ -37,7 +37,12 @@ export function syncGeneratedVillageCovers(db, { dryRun = false, allowPartial = 
       let gallery = []
       try { gallery = JSON.parse(row.gallery || '[]') } catch { gallery = [] }
       if (!Array.isArray(gallery)) gallery = []
-      gallery = [item.output, ...gallery.filter((url) => url && url !== item.output)]
+      gallery = [
+        item.output,
+        ...gallery.filter(
+          (url) => url && url !== item.output && url !== item.replacedCover,
+        ),
+      ]
       if (!dryRun) update.run(item.output, now, JSON.stringify(gallery), now, item.id)
       result.updated++
     }

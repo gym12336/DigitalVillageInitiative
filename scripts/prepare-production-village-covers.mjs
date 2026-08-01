@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const input = process.argv[2]
+const allVillages = process.argv.includes('--all-villages')
 if (!input) {
   console.error('用法：node scripts/prepare-production-village-covers.mjs <线上 API JSON>')
   process.exit(1)
@@ -42,19 +43,20 @@ function buildPrompt(village, features) {
     '春季阴晴之间的柔和天光',
     '冬末低角度日光与克制的暖灰色调',
   ]
-  const anchors = features.slice(0, 4).join('、') || village.summary || '湖北传统村落景观'
+  const region = village.province || '中国'
+  const anchors = features.slice(0, 4).join('、') || village.summary || `${region}传统村落景观`
   return [
     'Use case: photorealistic-natural',
     'Asset type: 中国乡村数字资源库网页横版封面',
     `Primary request: 根据真实资料为“${village.fullName || village.name}”创作一张具有地域辨识度的 AI 乡村纪实封面。`,
-    `Village evidence: ${village.summary || village.intro || '湖北传统村落'}。`,
-    `Distinctive features: ${features.join('；') || '湖北乡村自然风貌与传统民居'}。`,
+    `Village evidence: ${village.summary || village.intro || `${region}传统村落`}。`,
+    `Distinctive features: ${features.join('；') || `${region}乡村自然风貌与传统民居`}。`,
     `Unique visual anchor: 必须把“${anchors}”中的至少一项作为清晰可辨的画面主体，不能只生成泛化村庄远景。`,
     'Style/medium: 写实或半写实的纪实摄影质感，明确是原创 AI 场景而非复制现有照片。',
     `Composition/framing: 3:2 横版广角，${framings[seed % framings.length]}，适合网页裁切。`,
     `Lighting/mood: ${atmospheres[(seed >>> 3) % atmospheres.length]}，色彩克制，真实乡土感与人文感。`,
-    'Constraints: 建筑、植被、地貌符合湖北当地实际；画面不出现可识别人物；不虚构地标；无文字、水印、logo、边框或商业海报元素。',
-    'Avoid: 糖水风、过度饱和、卡通、梦幻仙境、欧美建筑、日式建筑、现代豪宅、宏大空泛航拍；除非资料明确提到徽派建筑，否则不要默认生成整片安徽式白墙马头墙。',
+    `Constraints: 建筑、植被、地貌符合${region}当地实际；画面不出现可识别人物；不虚构地标；无文字、水印、logo、边框或商业海报元素。`,
+    'Avoid: 糖水风、过度饱和、卡通、梦幻仙境、欧美建筑、日式建筑、现代豪宅、宏大空泛航拍；不要套用与资料和地域不符的建筑样式。',
   ].join('\n')
 }
 
@@ -65,10 +67,14 @@ try {
   previous = JSON.parse(readFileSync(join(root, 'docs', 'village-cover-production-manifest.json'), 'utf8'))
 } catch { /* 首次生成没有旧清单 */ }
 const previousById = new Map((previous?.villages || []).map((item) => [item.id, item]))
+const legacyAiIds = new Set((previous?.legacyAiCovers || []).map((item) => item.id))
 
-const records = missing.map((village) => {
+const targets = allVillages ? villages : missing
+const records = targets.map((village) => {
   const features = collectFeatures(village)
   const old = previousById.get(village.id)
+  const externalCover = /^https?:\/\//.test(String(village.cover || ''))
+  const replacementRequired = allVillages && externalCover && !legacyAiIds.has(village.id)
   return {
     id: village.id,
     name: village.name,
@@ -82,8 +88,9 @@ const records = missing.map((village) => {
     prompt: old?.status === 'completed' ? old.prompt : buildPrompt(village, features),
     coverSource: 'ai',
     output: `/images/villages/${village.id}_cover.webp`,
-    status: old?.status || 'pending',
+    status: replacementRequired ? 'pending' : (old?.status === 'completed' || legacyAiIds.has(village.id) ? 'completed' : 'pending'),
     error: old?.error || '',
+    ...(replacementRequired ? { replacementRequired: true, replacedCover: village.cover } : {}),
   }
 })
 
@@ -96,6 +103,7 @@ const manifest = {
     total: villages.length,
     missing: missing.length,
     existing: existing.length,
+    replacingExternal: allVillages ? existing.filter((village) => /^https?:\/\//.test(String(village.cover || ''))).length : 0,
     pending: records.length - completed - failed,
     completed,
     failed,

@@ -179,7 +179,7 @@
         "town":  "西递镇",
         "coord":  [
                       117.98,
-                      29.90
+                      29.9
                   ],
         "honors":  [
                        "中国历史文化名村",
@@ -229,9 +229,9 @@
         "summary":  "世界文化遗产，徽派建筑典范",
         "intro":  "西递村坐落于安徽省黄山市黟县西递镇，始建于北宋，距今已有近千年历史，是徽商文化的重要发源地之一。村落以“船形”布局依水而建，99条高墙深巷纵横交错，宛如迷宫。现存明清古建筑124栋，其中不乏胡氏宗祠、追慕堂、走马楼等徽派建筑的巅峰之作——粉墙黛瓦、马头墙高低错落，砖雕、木雕、石雕精美绝伦，堂前楹联匾额处处透着徽州人耕读传家的价值追求。2000年，西递与宏村一同作为“皖南古村落”被列入世界文化遗产名录，成为中国传统村落保护与利用的典范。漫步溪边古街，青石板路被岁月磨得发亮，两侧店铺售卖着徽墨、歙砚与当地土产；转入深巷，一座座保存完好的老宅里，还住着世代于此的胡氏后人。近年来，西递依托世遗品牌大力发展文旅与研学，同时严格遵循“修旧如旧”的原则守护每一栋老宅。守护者吴老师这样的匠人，三十年如一日地修缮古建，让这座近千年的古村始终保持着它最动人的模样。",
         "gallery":  [
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/Xidi_-_05.JPG?width=800"
+                        "/images/villages/xidi_cover.webp"
                     ],
-        "cover":  "https://commons.wikimedia.org/wiki/Special:FilePath/Xidi_-_05.JPG?width=800",
+        "cover":  "/images/villages/xidi_cover.webp",
         "guide":  [
                       {
                           "name":  "胡氏宗祠",
@@ -258,7 +258,8 @@
                       "views":  26840,
                       "favorites":  2180,
                       "practices":  5
-                  }
+                  },
+        "coverSource":  "ai"
     },
     {
         "id":  "hongcun",
@@ -270,7 +271,7 @@
         "town":  "宏村镇",
         "coord":  [
                       117.99,
-                      30.00
+                      30
                   ],
         "honors":  [
                        "中国历史文化名村",
@@ -319,9 +320,9 @@
         "summary":  "画里乡村，牛形古村水系典范",
         "intro":  "宏村位于安徽省黄山市黟县宏村镇，始建于南宋，距今已有800多年历史，是徽派古村落中以水系设计著称的杰作。整个村落依照“牛形”布局精心营建：雷岗山为“牛头”，参天古树为“牛角”，月沼是“牛胃”，南湖为“牛肚”，穿村而过的水圳是“牛肠”，四座木桥则是“牛腿”。这套完善的人工水系历经数百年仍在发挥作用，家家门前有清泉流过，形成了“浣汲未防溪路远，家家门前有清泉”的独特景观。村中现存明清古建筑140余栋，承志堂、树人堂等宅第布局考究、雕饰华美，被誉为“民间故宫”。2000年，宏村作为“皖南古村落”列入世界文化遗产名录。清晨的月沼，白墙黛瓦倒映水中，与远山薄雾构成一幅天然的水墨长卷，因而宏村素有“画里乡村”的美誉，电影《卧虎藏龙》曾在此取景。如今宏村在严格保护古建与水系的同时，发展起写生、研学与精品民宿，古老的牛形村落正以崭新的姿态迎接四方来客。",
         "gallery":  [
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/Hongcun.jpg?width=800"
+                        "/images/villages/hongcun_cover.webp"
                     ],
-        "cover":  "https://commons.wikimedia.org/wiki/Special:FilePath/Hongcun.jpg?width=800",
+        "cover":  "/images/villages/hongcun_cover.webp",
         "guide":  [
                       {
                           "name":  "南湖",
@@ -348,7 +349,8 @@
                       "views":  31200,
                       "favorites":  2560,
                       "practices":  7
-                  }
+                  },
+        "coverSource":  "ai"
     },
     {
         "id":  "zhagana",
@@ -451,7 +453,7 @@
         "town":  "肇兴镇",
         "coord":  [
                       109.13,
-                      25.90
+                      25.9
                   ],
         "honors":  [
                        "中国历史文化名村",
@@ -500,9 +502,9 @@
         "summary":  "侗乡第一寨，鼓楼花桥侗族大歌",
         "intro":  "肇兴侗寨位于贵州省黔东南州黎平县肇兴镇，是中国最大的侗族聚居村寨之一，有着800多年的建寨历史，素有“侗乡第一寨”的美誉。侗寨群山环抱、梯田层叠，一条小溪穿寨而过，鳞次栉比的侗族干栏式木楼沿溪而建。寨中最负盛名的是“五团”鼓楼群——仁、义、礼、智、信五座鼓楼各具风采，飞檐层叠、巍峨壮观，与五座花桥（风雨桥）、五座戏台共同构成侗寨独特的公共空间，是侗族“款”文化与集体生活的核心。这里更是国家级非物质文化遗产“侗族大歌”的重要传承地，侗族大歌无指挥、无伴奏、多声部自然和声，被誉为“天籁之音”，2009年入选联合国教科文组织人类非物质文化遗产名录。逢年过节，寨中男女老少身着盛装，于鼓楼下、花桥边引吭高歌，歌声穿越梯田与山谷，回荡不绝。近年来，贵州大学等高校团队深入肇兴，用影像与数字化手段记录侗族大歌，让这一古老的天籁在新时代得以更好地传承与传播。",
         "gallery":  [
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/1_zhaoxing_2015.jpg?width=800"
+                        "/images/villages/zhaoxing_cover.webp"
                     ],
-        "cover":  "https://commons.wikimedia.org/wiki/Special:FilePath/1_zhaoxing_2015.jpg?width=800",
+        "cover":  "/images/villages/zhaoxing_cover.webp",
         "guide":  [
                       {
                           "name":  "鼓楼群",
@@ -529,7 +531,8 @@
                       "views":  19800,
                       "favorites":  1520,
                       "practices":  5
-                  }
+                  },
+        "coverSource":  "ai"
     },
     {
         "id":  "danba",
@@ -592,7 +595,7 @@
                         "/images/villages/danba_cover.webp"
                     ],
         "cover":  "/images/villages/danba_cover.webp",
-        "coverSource":  "reference",
+        "coverSource":  "ai",
         "guide":  [
                       {
                           "name":  "藏寨观景台",
@@ -679,9 +682,9 @@
         "summary":  "晒秋人家，挂在山崖上的徽派古村",
         "intro":  "篁岭村位于江西省上饶市婺源县江湾镇，是一座有着500多年历史、挂在山崖上的徽派古村落。村庄地无三尺平，数百栋徽派民居顺着陡峭的山势层层叠叠、鳞次栉比地铺展开来，粉墙黛瓦在青山绿水间格外醒目。因地形所限，村民自古便习惯利用房前屋后的木架和竹晒匾晾晒农作物，于是形成了闻名全国的“篁岭晒秋”奇观——每逢秋日，家家户户的屋顶、窗台上摆满了红辣椒、金南瓜、黄菊花、玉米等五彩缤纷的农产品，与白墙黛瓦相映成趣，成为摄影家与画家争相记录的“最美中国符号”。篁岭还完好保存着天街古巷与众多徽派古建，青石板铺就的天街两侧，徽州老宅、店铺、书院一字排开，古韵悠然。近年来，篁岭通过整体搬迁保护与旅游开发，把濒临空心化的古村打造成集观光、研学、民宿于一体的乡村旅游标杆，江西师范大学等高校团队则深入挖掘“晒秋”文化IP，助力这座悬崖古村在乡村振兴的道路上焕发出蓬勃生机。",
         "gallery":  [
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/Huangling_Village_20231020_28.jpg?width=800"
+                        "/images/villages/huangling_cover.webp"
                     ],
-        "cover":  "https://commons.wikimedia.org/wiki/Special:FilePath/Huangling_Village_20231020_28.jpg?width=800",
+        "cover":  "/images/villages/huangling_cover.webp",
         "guide":  [
                       {
                           "name":  "晒秋观景台",
@@ -708,7 +711,8 @@
                       "views":  28900,
                       "favorites":  2340,
                       "practices":  6
-                  }
+                  },
+        "coverSource":  "ai"
     },
     {
         "id":  "hemu",
@@ -859,9 +863,9 @@
         "summary":  "中国第一水乡，小桥流水人家",
         "intro":  "周庄位于江苏省苏州市昆山市周庄镇，地处澄湖、白蚬湖、淀山湖与南湖环抱之中，始建于北宋，是中国最著名的江南水乡古镇，素有“中国第一水乡”的美誉。古镇四面环水，因河成街、依水筑屋，井字形的河道将镇区自然分隔，60%以上的民居仍为明清建筑。青石板的街巷沿河延伸，乌篷船在水巷中往来穿梭，摇橹声、评弹声与吴侬软语交织，勾勒出一幅“小桥流水人家”的经典江南画卷。镇内古桥众多，其中并肩而立的双桥（世德桥与永安桥）造型别致，因画家陈逸飞的油画《故乡的回忆》而蜚声海内外；沈厅、张厅等深宅大院则展示着江南富商的生活图景，雕梁画栋、庭院深深。周庄不仅风光旖旎，更承载着深厚的水乡文化与商贾历史，万三蹄、阿婆茶、青团等地道美食至今仍是游客竞相品尝的味觉记忆。近年来，周庄在河海大学等高校团队的水环境治理与生态修复帮助下，持续改善河道水质，让这座近千年的水乡古镇在保护中焕发新的生机。",
         "gallery":  [
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/Zhouzhuang_1.jpg?width=800"
+                        "/images/villages/zhouzhuang_cover.webp"
                     ],
-        "cover":  "https://commons.wikimedia.org/wiki/Special:FilePath/Zhouzhuang_1.jpg?width=800",
+        "cover":  "/images/villages/zhouzhuang_cover.webp",
         "guide":  [
                       {
                           "name":  "双桥",
@@ -888,7 +892,8 @@
                       "views":  33500,
                       "favorites":  2810,
                       "practices":  5
-                  }
+                  },
+        "coverSource":  "ai"
     },
     {
         "id":  "yinxing",
@@ -992,7 +997,7 @@
         "town":  "大寨镇",
         "coord":  [
                       113.71,
-                      37.60
+                      37.6
                   ],
         "honors":  [
                        "全国乡村治理示范村"

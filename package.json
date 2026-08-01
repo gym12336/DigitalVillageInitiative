@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "covers:sync": "node server/db/sync-village-covers.js"
+    "covers:sync": "node server/db/sync-village-covers.js",
+    "covers:apply": "node scripts/apply-village-cover-manifest.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
